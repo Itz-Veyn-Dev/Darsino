@@ -306,8 +306,22 @@ nav button.on svg{stroke-width:2.2}
 #room.quiet .rtop,#room.quiet .rtasks,#room.quiet .rctl{opacity:0;pointer-events:none}
 @media (max-height:640px){.rstage{width:min(60vw,220px);height:min(60vw,220px);margin:6px 0}.rctl{margin-top:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== bundled fonts ===== */
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-Light.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-DemiBold.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-ExtraBold.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-Heavy.woff2') format('woff2');font-weight:850;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-Black.woff2') format('woff2');font-weight:900;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('fonts/IRANSansX-ExtraBlack.woff2') format('woff2');font-weight:950;font-style:normal;font-display:swap}
+@font-face{font-family:'Peyda';src:url('fonts/Peyda-Medium.woff') format('woff');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Peyda';src:url('fonts/Peyda-Bold.woff') format('woff');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Doran';src:url('fonts/Doran-Medium.woff') format('woff');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Doran';src:url('fonts/Doran-Bold.woff') format('woff');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Plasma';src:url('fonts/Plasma-Circle-Dots.woff') format('woff');font-weight:100 1000;font-style:normal;font-display:swap}
 /* ===== v5 design system additions ===== */
-:root{--font:Vazirmatn,Tahoma,system-ui,sans-serif;--warn:#d6a863}
+:root{--font:'IRANSansX',Tahoma,system-ui,sans-serif;--warn:#d6a863}
 html,body{font-family:var(--font)}
 [data-theme=forest]{--bg:#0d1410;--s1:#141d17;--s2:#1b271f;--line:#26362b;--text:#e9efe9;--mute:#8aa392;--a:#9cc58a;--ink:#0e1a0b;--nav:rgba(13,20,16,.92)}
 [data-theme=sunset]{--bg:#17111a;--s1:#1f1823;--s2:#281f2d;--line:#382c3f;--text:#f0e9f1;--mute:#a592ab;--a:#d79aa0;--ink:#2a1014;--nav:rgba(23,17,26,.92)}
@@ -701,8 +715,8 @@ Object.assign(ICO,{
 const KEY='dorsino-v1';let mem=null;
 const store={get(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):mem}catch(e){return mem}},set(v){mem=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
 const THEMES=[{id:'night',n:'شب',c:['#0e1116','#1e232c','#8fc1a4']},{id:'day',n:'روز',c:['#eef0f3','#ffffff','#2f6f57']},{id:'ocean',n:'اقیانوس',c:['#0b141d','#192838','#7db3d8']},{id:'amber',n:'کهربا',c:['#121110','#24221f','#d6a863']},{id:'forest',n:'جنگل',c:['#0d1410','#1b271f','#9cc58a']},{id:'sunset',n:'غروب',c:['#17111a','#281f2d','#d79aa0']}];
-const FONTS=[{id:'Vazirmatn',n:'وزیرمتن',g:'Vazirmatn:wght@400;500;700;800'},{id:'Tajawal',n:'تجوال',g:'Tajawal:wght@400;500;700;800'},{id:'Noto Sans Arabic',n:'نوتو سنس',g:'Noto+Sans+Arabic:wght@400;500;700;800'},{id:'IBM Plex Sans Arabic',n:'آی‌بی‌ام پلکس',g:'IBM+Plex+Sans+Arabic:wght@400;500;700'},{id:'Noto Naskh Arabic',n:'نوتو نسخ',g:'Noto+Naskh+Arabic:wght@400;500;700'},{id:'system-ui',n:'فونت سیستم'}];
-const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],weekly:{},missions:{},mseen:{},xp:0,goal:120,theme:'night',font:'Vazirmatn',ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
+const FONTS=[{id:'IRANSansX',n:'ایران‌سنس ایکس',local:1,t:'IRANSansX'},{id:'Peyda',n:'پیدا',local:1,t:'Peyda'},{id:'Doran',n:'دوران',local:1,t:'Doran'},{id:'Plasma',n:'پلاسما (تزئینی)',local:1,t:'Plasma'},{id:'Vazirmatn',n:'وزیرمتن',g:'Vazirmatn:wght@400;500;700;800'},{id:'Tajawal',n:'تجوال',g:'Tajawal:wght@400;500;700;800'},{id:'Noto Sans Arabic',n:'نوتو سنس',g:'Noto+Sans+Arabic:wght@400;500;700;800'},{id:'IBM Plex Sans Arabic',n:'آی‌بی‌ام پلکس',g:'IBM+Plex+Sans+Arabic:wght@400;500;700'},{id:'Noto Naskh Arabic',n:'نوتو نسخ',g:'Noto+Naskh+Arabic:wght@400;500;700'},{id:'system-ui',n:'فونت سیستم'}];
+const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],weekly:{},missions:{},mseen:{},xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
   reminder:{on:false,time:'19:00',last:''},
   set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false}};
 let S=(()=>{
@@ -722,11 +736,11 @@ let S=(()=>{
   if(!s.weekly||typeof s.weekly!=='object')s.weekly={};if(!s.missions||typeof s.missions!=='object')s.missions={};if(!s.mseen||typeof s.mseen!=='object')s.mseen={};
   if(!Array.isArray(s.subjects)||!s.subjects.length)s.subjects=DEF.subjects.slice();
   s.theme=({light:'day'})[s.theme]||s.theme;if(!THEMES.some(t=>t.id===s.theme))s.theme='night';
-  if(!FONTS.some(f=>f.id===s.font))s.font='Vazirmatn';
+  if(!FONTS.some(f=>f.id===s.font))s.font='IRANSansX';
   if(!s.ach||typeof s.ach!=='object')s.ach={};s.xp=+s.xp||0;
   return s})();
 function pad2(n){return String(n).padStart(2,'0')}
-const save=()=>store.set(S);
+const save=()=>{if(!window.__restoring)store.set(S)};
 const col=s=>COLORS[Math.max(0,S.subjects.indexOf(s))%COLORS.length];
 
 /* ---------- week helpers ---------- */
@@ -761,7 +775,7 @@ function applyTheme(){
   setTimeout(()=>{const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();$('#meta-theme').content=bg;
     if(SB){try{SB.setBackgroundColor({color:bg});SB.setStyle({style:S.theme==='day'?'LIGHT':'DARK'})}catch(e){}}},30)}
 function loadFont(id){const f=FONTS.find(x=>x.id===id);if(!f||!f.g)return;const lid='f-'+f.g.split(':')[0];if(document.getElementById(lid))return;const l=document.createElement('link');l.id=lid;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.g+'&display=swap';document.head.appendChild(l)}
-function applyFont(){const f=FONTS.find(x=>x.id===S.font)||FONTS[0];loadFont(f.id);document.documentElement.style.setProperty('--font',f.id==='system-ui'?'system-ui,Tahoma,sans-serif':`"${f.id}",Vazirmatn,Tahoma,system-ui,sans-serif`)}
+function applyFont(){const f=FONTS.find(x=>x.id===S.font)||FONTS[0];loadFont(f.id);document.documentElement.style.setProperty('--font',f.id==='system-ui'?'system-ui,Tahoma,sans-serif':`"${f.id}","IRANSansX",Tahoma,system-ui,sans-serif`)}
 
 /* ---------- toasts / sheet / confetti / sounds ---------- */
 function toast(msg,act,fn){const e=document.createElement('div');e.className='toast';e.innerHTML=`<span style="display:flex;align-items:center;gap:8px">${msg}</span>`;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{fn&&fn();e.remove()};e.appendChild(b)}$('#toasts').appendChild(e);setTimeout(()=>e.remove(),act?5000:2800)}
@@ -1753,8 +1767,8 @@ function renderSet(){
    ${S.reminder.on?`<div class="set-row"><div>ساعت یادآور</div><input class="tx" type="time" data-bind="reminder.time" value="${S.reminder.time}" style="width:130px;margin:0"></div>`:''}</div>
   <div class="ssec">${ic('palette',15)}ظاهر</div>
   <div class="card"><label class="lb">تم رنگی</label><div class="thgrid">${THEMES.map(t=>`<button class="thm ${S.theme===t.id?'on':''}" data-act="theme" data-id="${t.id}"><div class="pv" style="background:${t.c[0]}"><i style="flex:1;background:${t.c[1]}"></i><i style="flex:1.4;background:${t.c[2]}"></i></div>${t.n}</button>`).join('')}</div>
-   <div class="hr"></div><label class="lb">فونت</label><div class="fontl">${FONTS.map(f=>`<button class="fopt ${S.font===f.id?'on':''}" data-act="font" data-id="${f.id}" style="font-family:${f.id==='system-ui'?'system-ui':`'${f.id}',Tahoma`}"><b>درسینو؛ امروز هم یه قدم جلوتر</b><span style="font-family:var(--font)">${f.n}</span></button>`).join('')}</div>
-   <p class="sm muted" style="margin:10px 2px 0;line-height:1.9">فونت‌ها از اینترنت بارگذاری می‌شن؛ اگه آفلاین باشی فونت سیستم نمایش داده می‌شه.</p></div>
+   <div class="hr"></div><label class="lb">فونت</label><div class="fontl">${FONTS.map(f=>`<button class="fopt ${S.font===f.id?'on':''}" data-act="font" data-id="${f.id}" style="font-family:${f.id==='system-ui'?'system-ui':`'${f.id}',Tahoma`}"><b>درسینو؛ امروز هم یه قدم جلوتر</b><span style="font-family:var(--font)">${f.n}${f.local?' • داخلی':''}</span></button>`).join('')}</div>
+   <p class="sm muted" style="margin:10px 2px 0;line-height:1.9">فونت‌های «داخلی» بدون اینترنت هم کار می‌کنن. بقیه از اینترنت بارگذاری می‌شن و آفلاین، فونت سیستم نشون داده می‌شه.</p></div>
   <div class="ssec">${ic('timer',15)}تایمر</div>
   <div class="card">${stepRow('مدت تمرکز','set.focus',5,120,5,'دقیقه')}${stepRow('استراحت کوتاه','set.short',1,30,1,'دقیقه')}${stepRow('استراحت بلند','set.long',5,60,5,'دقیقه')}${stepRow('استراحت بلند بعد از','set.every',2,8,1,'جلسه')}
    ${togRow('شروع خودکار مرحله بعد','set.autoBreak')}${togRow('حالت سخت‌گیر','set.strict','اگه بیشتر از ۲۰ ثانیه از برنامه بری بیرون، نهال پژمرده می‌شه')}</div>
@@ -1764,7 +1778,7 @@ function renderSet(){
   <div class="ssec">${ic('book',15)}درس‌ها</div>
   <div class="card">${S.subjects.map(s=>`<div class="tag"><span class="dot" style="background:${col(s)};width:12px;height:12px"></span><b>${esc(s)}</b><button class="x" data-act="subj-del" data-s="${esc(s)}" aria-label="حذف">${ic('x',17)}</button></div>`).join('')}<div class="sub-row"><input class="tx" id="new-subj" placeholder="درس جدید"><button class="btn sm" data-act="subj-add">افزودن</button></div></div>
   <div class="ssec">${ic('file',15)}گزارش و داده</div>
-  <div class="card"><button class="btn ghost" data-act="report" style="margin-bottom:10px">${ic('share',18)}گزارش هفته (تصویر / PDF)</button><div class="row"><button class="btn ghost" data-act="backup">پشتیبان‌گیری</button><button class="btn ghost" data-act="restore">بازیابی</button></div><button class="btn danger" data-act="wipe" style="margin-top:10px">پاک کردن همه چیز</button></div>
+  <div class="card"><button class="btn ghost" data-act="report" style="margin-bottom:10px">${ic('share',18)}گزارش هفته (تصویر / PDF)</button><button class="btn" data-act="backup">${ic('download',18)}پشتیبان‌گیری و بازیابی</button><p class="sm muted" style="margin:10px 2px 0;line-height:1.9">${lastBackupText()}</p><button class="btn danger" data-act="wipe" style="margin-top:12px">پاک کردن همه چیز</button></div>
   <div class="ssec">${ic('help',15)}راهنما</div>
   <div class="card"><button class="btn ghost" data-act="tour">نمایش راهنمای برنامه</button></div>
   <div class="quote">درسینو • نسخه ۵</div>`;
@@ -1788,7 +1802,7 @@ ACT['backup']=()=>{sheet(`<h2>پشتیبان‌گیری</h2><p class="s">این 
 ACT['copy-backup']=async()=>{const t=$('#ex');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}toast(`${ic('check',18)} کپی شد`)};
 ACT['restore']=()=>{sheet(`<h2>بازیابی</h2><p class="s">متن پشتیبان رو بچسبون. داده‌های فعلی جایگزین می‌شن.</p><textarea class="tx" id="im" style="height:150px"></textarea><div class="ferr" id="e-im"></div><button class="btn" data-act="restore-go">بازیابی</button>`)};
 ACT['restore-go']=()=>{try{const o=JSON.parse($('#im').value);if(!Array.isArray(o.logs)||!Array.isArray(o.subjects))throw 0;o.timer=null;store.set(o);location.reload()}catch(e){ferr('e-im','متن معتبر نیست')}};
-ACT['wipe']=()=>confirmSheet('پاک کردن همه چیز','همه‌ی جلسه‌ها، کارت‌ها، آزمون‌ها و تنظیمات پاک می‌شن و برگشت نداره.','پاک کن',()=>{store.set(JSON.parse(JSON.stringify(DEF)));location.reload()},true);
+ACT['wipe']=()=>confirmSheet('پاک کردن همه چیز','همه‌ی جلسه‌ها، کارت‌ها، آزمون‌ها و تنظیمات پاک می‌شن و برگشت نداره.','پاک کن',()=>{window.__restoring=true;stopRun();store.set(JSON.parse(JSON.stringify(DEF)));location.reload()},true);
 
 /* audio ambience UI */
 function setAmb(k){S.set.amb=k;save();updAmbUI();if(curView==='set')renderSet();if(run)ambStart();else ambStart(true)}
@@ -1922,6 +1936,96 @@ if('serviceWorker' in navigator&&!NATIVE&&/^https?:$/.test(location.protocol)){
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(!run&&!roomOn&&!$('#sheet').classList.contains('on')&&!rv)location.reload()});
   });
 }
+
+/* ====================== backup & restore (file-based) ====================== */
+const SNAP_KEY='dorsino-snaps';
+const dayAgo=ts=>{if(!ts)return null;return Math.floor((Date.now()-ts)/864e5)};
+function lastBackupText(){const d=dayAgo(S.lastBackup);return S.lastBackup?(d===0?'آخرین پشتیبان: امروز':`آخرین پشتیبان: ${fa(d)} روز پیش`):'هنوز پشتیبان نگرفتی؛ اگه حافظه‌ی مرورگر یا اپ پاک بشه، داده‌هات از بین می‌ره.'}
+const counts=d=>({logs:(d.logs||[]).length,cards:(d.flashcards||[]).length,tests:(d.tests||[]).length,tasks:(d.tasks||[]).length,exams:(d.exams||[]).length,notes:(d.notes||[]).length,hours:Math.round((d.logs||[]).reduce((n,l)=>n+(+l.sec||0),0)/3600*10)/10});
+function backupObj(){const d=JSON.parse(JSON.stringify(S));d.timer=null;return{app:'dorsino',format:2,version:5,exportedAt:new Date().toISOString(),ts:Date.now(),counts:counts(d),data:d}}
+function parseBackup(text){
+  let o;try{o=JSON.parse(String(text).trim())}catch(e){return{err:'این فایل یا متن، پشتیبان معتبر درسینو نیست (JSON خراب است).'}}
+  const d=o&&o.app==='dorsino'&&o.data?o.data:o;
+  if(!d||typeof d!=='object'||!Array.isArray(d.logs)||!Array.isArray(d.subjects))return{err:'این فایل پشتیبان درسینو نیست.'};
+  return{data:d,ts:o.ts||null}
+}
+function markBackup(){S.lastBackup=Date.now();save();if(curView==='set')renderSet();renderHome()}
+
+/* export */
+async function exportFile(){
+  const obj=backupObj(),json=JSON.stringify(obj),name=`darsino-backup-${isoDay(Date.now())}.json`;
+  const FS=PLG('Filesystem'),SH=PLG('Share');
+  if(FS&&SH){try{const r=await FS.writeFile({path:name,data:json,directory:'CACHE',encoding:'utf8'});await SH.share({title:'پشتیبان درسینو',text:'فایل پشتیبان درسینو',url:r.uri,dialogTitle:'ذخیره یا ارسال پشتیبان'});markBackup();toast(`${ic('check',18)} پشتیبان آماده شد`);return}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return;console.error(e)}}
+  const file=new File([json],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'پشتیبان درسینو'});markBackup();return}catch(e){if(e&&e.name==='AbortError')return}}
+  dlBlob(new Blob([json],{type:'application/json'}),name);markBackup();toast(`${ic('check',18)} فایل پشتیبان ذخیره شد (پوشه‌ی دانلودها)`);
+}
+async function copyBackup(){const t=JSON.stringify(backupObj());try{await navigator.clipboard.writeText(t);markBackup();toast(`${ic('check',18)} متن پشتیبان کپی شد`)}catch(e){sheet(`<h2>کپی دستی</h2><p class="s">متن رو انتخاب و کپی کن</p><textarea class="tx" id="ex" style="height:160px" readonly>${esc(t)}</textarea><button class="btn" data-act="sheet-close">بستن</button>`);setTimeout(()=>{const x=$('#ex');x&&x.select()},50);markBackup()}}
+
+/* automatic local snapshots (last 5, at most one per 20h) */
+function readSnaps(){try{return JSON.parse(localStorage.getItem(SNAP_KEY)||'[]')}catch(e){return[]}}
+function writeSnaps(a){for(let i=0;i<4;i++){try{localStorage.setItem(SNAP_KEY,JSON.stringify(a));return true}catch(e){a=a.slice(1)}}return false}
+function autoSnapshot(force,label){
+  const c=counts(S);if(!force&&c.logs<2&&c.cards<3&&c.tests<1)return;
+  const a=readSnaps(),last=a[a.length-1];if(!force&&last&&Date.now()-last.ts<20*36e5)return;
+  const d=JSON.parse(JSON.stringify(S));d.timer=null;a.push({ts:Date.now(),label:label||'',counts:c,data:d});writeSnaps(a.slice(-5));
+}
+async function askPersist(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
+
+/* restore */
+function mergeData(cur,inc){
+  const out=JSON.parse(JSON.stringify(cur));
+  const uni=(k,key,pick)=>{out[k]=out[k]||[];const idx=new Map(out[k].map((x,i)=>[key(x),i]));(inc[k]||[]).forEach(x=>{const kk=key(x);if(!idx.has(kk)){idx.set(kk,out[k].length);out[k].push(x)}else if(pick){const i=idx.get(kk);if(pick(x,out[k][i]))out[k][i]=x}})};
+  uni('logs',x=>String(x.id||x.ts+':'+x.sec));uni('tests',x=>String(x.id||x.ts));uni('tasks',x=>String(x.id));uni('exams',x=>String(x.id));uni('notes',x=>String(x.id));
+  uni('flashcards',x=>String(x.id),(a,b)=>(a.reps||0)>(b.reps||0));uni('reviews',x=>x.ts+':'+(x.id||''));uni('flowers',x=>String(x.id));uni('rare',x=>String(x.id));uni('wilted',x=>String(x.id));
+  out.subjects=[...new Set([...(out.subjects||[]),...(inc.subjects||[])])];
+  out.weekly=Object.assign({},inc.weekly||{},out.weekly||{});
+  out.missions=out.missions||{};Object.entries(inc.missions||{}).forEach(([k,v])=>{const c=out.missions[k]=out.missions[k]||{claimed:[]};c.claimed=[...new Set([...(c.claimed||[]),...((v&&v.claimed)||[])])];if(v&&v.bonus)c.bonus=1});
+  out.mseen=Object.assign({},inc.mseen||{},out.mseen||{});out.ach=Object.assign({},inc.ach||{},out.ach||{});out.xp=Math.max(+out.xp||0,+inc.xp||0);
+  if(!out.name&&inc.name)out.name=inc.name;return out}
+let pendingRestore=null;
+function previewRestore(parsed,title){
+  pendingRestore=parsed;const c=counts(parsed.data),cu=counts(S);
+  const when=parsed.ts?new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(parsed.ts):'نامشخص';
+  sheet(`<h2>${title||'بازیابی پشتیبان'}</h2><p class="s">ساخته‌شده در ${when}</p>
+  <div class="kpis" style="margin-bottom:10px"><div class="kpi"><span>داخل پشتیبان</span><b style="font-size:15px">${fa(c.logs)} جلسه • ${fa(c.hours)} ساعت</b><span style="margin-top:6px">${fa(c.cards)} کارت • ${fa(c.tests)} آزمون</span></div><div class="kpi"><span>داده‌ی فعلی</span><b style="font-size:15px">${fa(cu.logs)} جلسه • ${fa(cu.hours)} ساعت</b><span style="margin-top:6px">${fa(cu.cards)} کارت • ${fa(cu.tests)} آزمون</span></div></div>
+  <div class="seg"><button data-act="rs-mode" data-m="merge" class="on">ادغام (پیشنهادی)</button><button data-act="rs-mode" data-m="replace">جایگزین کردن</button></div>
+  <p class="sm muted" id="rs-note" style="line-height:1.9;margin:0 2px 14px">موارد جدید به داده‌ی فعلی اضافه می‌شن و چیزی پاک نمی‌شه. تنظیمات فعلی‌ات می‌مونه.</p>
+  <div class="row"><button class="btn ghost" data-act="sheet-close">انصراف</button><button class="btn" data-act="rs-apply">بازیابی</button></div>`);
+  window.__rsMode='merge'}
+ACT['rs-mode']=a=>{window.__rsMode=a.dataset.m;a.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===a));$('#rs-note').textContent=window.__rsMode==='merge'?'موارد جدید به داده‌ی فعلی اضافه می‌شن و چیزی پاک نمی‌شه. تنظیمات فعلی‌ات می‌مونه.':'همه‌ی داده‌ی فعلی با محتوای پشتیبان جایگزین می‌شه. قبلش یه نسخه‌ی امن از داده‌ی فعلی نگه داشته می‌شه.'};
+ACT['rs-apply']=()=>{
+  if(!pendingRestore)return;autoSnapshot(true,'قبل از بازیابی');
+  const base=window.__rsMode==='merge'?mergeData(S,pendingRestore.data):pendingRestore.data;base.timer=null;
+  window.__restoring=true;stopRun();store.set(base);toast(`${ic('check',18)} بازیابی شد؛ برنامه دوباره باز می‌شه`);setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(base))}catch(e){}location.reload()},900)};
+
+/* sheets */
+ACT['backup']=()=>{
+  const c=counts(S),snaps=readSnaps().slice().reverse();
+  sheet(`<h2>پشتیبان‌گیری و بازیابی</h2><p class="s">${lastBackupText()}</p>
+  <div class="kpis" style="margin-bottom:12px;grid-template-columns:repeat(3,1fr)"><div class="kpi"><span>جلسه‌ها</span><b>${fa(c.logs)}</b></div><div class="kpi"><span>کارت‌ها</span><b>${fa(c.cards)}</b></div><div class="kpi"><span>آزمون‌ها</span><b>${fa(c.tests)}</b></div></div>
+  <button class="btn" data-act="bk-export">${ic('download',18)}ذخیره / ارسال فایل پشتیبان</button>
+  <p class="sm muted" style="margin:8px 2px 14px;line-height:1.9">فایل رو توی گوگل‌درایو، تلگرام یا حافظه‌ی گوشی نگه دار.</p>
+  <label class="btn ghost" style="cursor:pointer">${ic('file',18)}بازیابی از فایل<input type="file" id="bk-file" accept=".json,application/json,text/plain,*/*" style="display:none"></label>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="bk-copy">کپی متن پشتیبان</button><button class="btn ghost" data-act="bk-paste">بازیابی از متن</button></div>
+  ${snaps.length?`<div class="hr"></div><label class="lb">نسخه‌های خودکار این دستگاه</label>${snaps.map((s,i)=>`<div class="item" style="padding:9px 0"><div class="tt"><b style="font-size:13px">${new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(s.ts)}${s.label?' • '+s.label:''}</b><small>${fa(s.counts.logs)} جلسه • ${fa(s.counts.cards)} کارت • ${fa(s.counts.tests)} آزمون</small></div><button class="btn small ghost" data-act="snap-restore" data-i="${snaps.length-1-i}">بازگردانی</button></div>`).join('')}`:''}`)};
+ACT['bk-export']=()=>exportFile();
+ACT['bk-copy']=()=>copyBackup();
+ACT['bk-paste']=()=>{sheet(`<h2>بازیابی از متن</h2><p class="s">متن پشتیبان رو اینجا بچسبون</p><textarea class="tx" id="im" style="height:150px"></textarea><div class="ferr" id="e-im"></div><button class="btn" data-act="bk-paste-go">ادامه</button>`)};
+ACT['bk-paste-go']=()=>{clearErr();const r=parseBackup($('#im').value);if(r.err)return ferr('e-im',r.err);previewRestore(r)};
+ACT['snap-restore']=a=>{const s=readSnaps()[+a.dataset.i];if(!s)return;previewRestore({data:s.data,ts:s.ts},'بازگردانی نسخه‌ی خودکار')};
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='bk-file'||!t.files||!t.files[0])return;const f=t.files[0];
+  if(f.size>20*1024*1024){toast('فایل خیلی بزرگه');return}
+  const rd=new FileReader();rd.onload=()=>{const r=parseBackup(rd.result);if(r.err){toast(r.err);return}previewRestore(r)};rd.onerror=()=>toast('خوندن فایل ممکن نشد');rd.readAsText(f);t.value=''});
+
+/* nag card on home */
+function backupNagHtml(){
+  const c=counts(S);if(c.logs<3&&c.cards<5)return '';
+  const d=dayAgo(S.lastBackup);if(Date.now()<(S.nagUntil||0)||(d!==null&&d<7))return '';
+  return `<div class="card tint"><div class="coach"><div class="cic">${ic('shield',22)}</div><div class="grow"><h4>امنیت داده‌ها</h4><p class="main" style="font-size:14.5px">${S.lastBackup?`${fa(d)} روزه پشتیبان نگرفتی.`:'هنوز پشتیبان نگرفتی.'} یه فایل پشتیبان جلوی از دست رفتن زحمت‌هات رو می‌گیره.</p><div class="acts" style="margin-top:12px"><button class="btn" data-act="backup">پشتیبان بگیر</button><button class="btn ghost" data-act="nag-later" style="width:auto">بعداً</button></div></div></div></div>`}
+ACT['nag-later']=()=>{S.nagUntil=Date.now()+3*864e5;save();renderHome()};
+{const _rh=renderHome;renderHome=function(){_rh();const m=$('#home-more');if(m){const n=backupNagHtml();if(n)m.insertAdjacentHTML('afterbegin',n)}}}
+askPersist();autoSnapshot(false);renderHome();
 
 </script>
 </body>
