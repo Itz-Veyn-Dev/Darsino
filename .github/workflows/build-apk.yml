@@ -1,6 +1,8 @@
 name: Build APK
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,11 +15,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Check signing secrets
+        env:
+          KS_B64: ${{ secrets.DORSINO_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.DORSINO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Secrets DORSINO_KEYSTORE_BASE64 and DORSINO_KEYSTORE_PASSWORD are missing. Add them in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
       - name: Prepare project
         run: |
           sudo apt-get update -y && sudo apt-get install -y imagemagick
           mkdir -p app/www app/resources
-          cp -r index.html sw.js manifest.webmanifest icons fonts app/www/
+          cp -r index.html app.js app.css sw.js manifest.webmanifest icons fonts app/www/
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [ "$repo" = "$owner.github.io" ]; then pages="https://$owner.github.io/"; else pages="https://$owner.github.io/$repo/"; fi
+          printf '{"run":%s,"repo":"%s","pages":"%s"}' "${{ github.run_number }}" "$GITHUB_REPOSITORY" "$pages" > app/www/build.json
           cd app
           cat > package.json <<'EOF2'
           {
@@ -60,18 +75,43 @@ jobs:
           npx cap add android
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application|' "$f"
+          g=android/app/build.gradle
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"6.${{ github.run_number }}\"/" "$g"
+          grep -n "versionCode\|versionName" "$g"
       - name: Icons
         working-directory: app
         continue-on-error: true
         run: npx capacitor-assets generate --android --iconBackgroundColor '#0e1116' --iconBackgroundColorDark '#0e1116' --splashBackgroundColor '#0e1116' --splashBackgroundColorDark '#0e1116'
-      - name: Build
+      - name: Build release
         working-directory: app
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+      - name: Sign APK with the permanent key
+        working-directory: app
+        env:
+          KS_B64: ${{ secrets.DORSINO_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.DORSINO_KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "$KS_B64" | base64 -d > dorsino.p12
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
+          "$BT/apksigner" sign --ks dorsino.p12 --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias dorsino --out "dorsino-v${{ github.run_number }}.apk" aligned.apk
+          "$BT/apksigner" verify --print-certs "dorsino-v${{ github.run_number }}.apk"
+          rm -f dorsino.p12 aligned.apk
       - uses: actions/upload-artifact@v4
         with:
           name: dorsino-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: app/dorsino-v${{ github.run_number }}.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: درسینو نسخه ${{ github.run_number }}
+          body: نسخه‌ی امضاشده‌ی درسینو. روی نسخه‌ی قبلی نصب کن تا آپدیت بشه و اطلاعاتت بمونه.
+          files: app/dorsino-v${{ github.run_number }}.apk
+          make_latest: true
