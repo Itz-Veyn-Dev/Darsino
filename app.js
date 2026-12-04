@@ -104,7 +104,7 @@ const THEMES=[{id:'night',n:'شب',c:['#0e1116','#1e232c','#8fc1a4']},{id:'day',
 const FONTS=[{id:'IRANSansX',n:'ایران‌سنس ایکس',local:1,t:'IRANSansX'},{id:'Peyda',n:'پیدا',local:1,t:'Peyda'},{id:'Doran',n:'دوران',local:1,t:'Doran'},{id:'Plasma',n:'پلاسما (تزئینی)',local:1,t:'Plasma'},{id:'Vazirmatn',n:'وزیرمتن',g:'Vazirmatn:wght@400;500;700;800'},{id:'Tajawal',n:'تجوال',g:'Tajawal:wght@400;500;700;800'},{id:'Noto Sans Arabic',n:'نوتو سنس',g:'Noto+Sans+Arabic:wght@400;500;700;800'},{id:'IBM Plex Sans Arabic',n:'آی‌بی‌ام پلکس',g:'IBM+Plex+Sans+Arabic:wght@400;500;700'},{id:'Noto Naskh Arabic',n:'نوتو نسخ',g:'Noto+Naskh+Arabic:wght@400;500;700'},{id:'system-ui',n:'فونت سیستم'}];
 const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],weekly:{},missions:{},mseen:{},species:{},upd:null,xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
   reminder:{on:false,time:'19:00',last:''},
-  set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true}};
+  set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true,widgets:true}};
 let S=(()=>{
   let r=null;try{r=store.get()}catch(e){}
   const d=JSON.parse(JSON.stringify(DEF));if(!r||typeof r!=='object')return d;
@@ -1238,6 +1238,7 @@ function renderSet(){
   <div class="card">${S.subjects.map(s=>`<div class="tag"><span class="dot" style="background:${col(s)};width:12px;height:12px"></span><b>${esc(s)}</b><button class="icon-btn" data-act="sp-pick" data-s="${esc(s)}" aria-label="نوع درخت" style="width:48px;height:48px;padding:1px">${plant(1,col(s),{sun:false,bloom:true,sp:spOf(s)})}</button><button class="x" data-act="subj-del" data-s="${esc(s)}" aria-label="حذف">${ic('x',17)}</button></div>`).join('')}<div class="sub-row"><input class="tx" id="new-subj" placeholder="درس جدید"><button class="btn sm" data-act="subj-add">افزودن</button></div></div>
   <div class="ssec">${ic('file',15)}گزارش و داده</div>
   <div class="card"><button class="btn ghost" data-act="report" style="margin-bottom:10px">${ic('share',18)}گزارش هفته (تصویر / PDF)</button><button class="btn" data-act="backup">${ic('download',18)}پشتیبان‌گیری و بازیابی</button><p class="sm muted" style="margin:10px 2px 0;line-height:1.9">${lastBackupText()}</p><button class="btn danger" data-act="wipe" style="margin-top:12px">پاک کردن همه چیز</button></div>
+  ${widgetsCardHtml()}
   ${updCardHtml()}
   <div class="ssec">${ic('help',15)}راهنما</div>
   <div class="card"><button class="btn ghost" data-act="tour">نمایش راهنمای برنامه</button></div>
@@ -1488,7 +1489,7 @@ ACT['nag-later']=()=>{S.nagUntil=Date.now()+3*864e5;save();renderHome()};
 askPersist();autoSnapshot(false);renderHome();
 
 /* ====================== updates: web OTA + APK release check ====================== */
-const BUILD_ID='20261130.01';
+const BUILD_ID='20261201.01';
 let BI=null;
 async function loadBI(){if(BI)return BI;try{const r=await fetch('./build.json',{cache:'no-store'});if(r.ok)BI=await r.json()}catch(e){}return BI||{}}
 const pendingWeb=()=>{try{return(localStorage.getItem('ota:id')||'')>BUILD_ID}catch(e){return false}};
@@ -1534,3 +1535,103 @@ renderHome();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.set.autoUpdate!==false&&NATIVE&&Date.now()-((S.upd||{}).checked||0)>6*36e5)checkUpdates(false)});
 if(S.set.autoUpdate!==false)setTimeout(()=>checkUpdates(false),4000);
 try{localStorage.setItem('ota:fail','0')}catch(e){}
+
+/* ====================== home-screen widgets (images drawn by the app) ====================== */
+const WB=PLG('WidgetBridge');
+const wTheme=()=>{const cs=getComputedStyle(document.documentElement),V=n=>cs.getPropertyValue(n).trim();return{bg:V('--bg'),s1:V('--s1'),s2:V('--s2'),line:V('--line'),text:V('--text'),mute:V('--mute'),a:V('--a'),ink:V('--ink')}};
+const wFam=()=>{const f=FONTS.find(x=>x.id===S.font)||FONTS[0];return f.id==='system-ui'?'system-ui,Tahoma,sans-serif':`"${f.id}","IRANSansX",Tahoma,sans-serif`};
+function wctx(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.direction='rtl';return{c,g,w,h,T:wTheme(),fam:wFam()}}
+const wtext=(X,s,x,y,sz,wt,col,al)=>{X.g.font=`${wt} ${sz}px ${X.fam}`;X.g.fillStyle=col;X.g.textAlign=al||'center';X.g.textBaseline='alphabetic';X.g.fillText(s,x,y)};
+const wrr=(X,x,y,w,h,r,fill,st,lw)=>{const g=X.g;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);if(fill){g.fillStyle=fill;g.fill()}if(st){g.strokeStyle=st;g.lineWidth=lw||3;g.stroke()}};
+const walpha=(hex,a)=>/^#[0-9a-f]{6}$/i.test(hex)?hex+Math.round(a*255).toString(16).padStart(2,'0'):hex;
+function wcard(w,h,tint){const X=wctx(w,h);wrr(X,3,3,w-6,h-6,46,X.T.s1,X.T.line);if(tint)wrr(X,3,3,w-6,h-6,46,walpha(X.T.a,.10));return X}
+function wicon(X,n,cx,cy,sz,col,lw){const g=X.g,s=sz/24;g.save();g.translate(cx-sz/2,cy-sz/2);g.scale(s,s);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=lw||1.8;g.lineCap='round';g.lineJoin='round';
+  for(const m of (ICO[n]||'').matchAll(/<(path|circle|rect)\b([^>]*)\/?>/g)){const a=k=>{const r=new RegExp('(?:^|\\s)'+k+'="([^"]*)"').exec(m[2]);return r?r[1]:null},fl=a('fill')==='currentColor';
+    if(m[1]==='path'){const p=new Path2D(a('d'));fl?g.fill(p):g.stroke(p)}
+    else if(m[1]==='circle'){g.beginPath();g.arc(+a('cx'),+a('cy'),+a('r'),0,7);fl?g.fill():g.stroke()}
+    else{g.beginPath();const x=+a('x'),y=+a('y'),w=+a('width'),h=+a('height'),r=+(a('rx')||0);if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);fl?g.fill():g.stroke()}}
+  g.restore()}
+function wwrap(X,txt,maxW,sz,wt){const g=X.g;g.font=`${wt} ${sz}px ${X.fam}`;const lines=[];let cur='';for(const w of String(txt).split(' ')){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
+function wring(X,cx,cy,r,lw,p,col){const g=X.g;g.lineWidth=lw;g.lineCap='round';g.strokeStyle=X.T.s2;g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke();if(p>0){g.strokeStyle=col||X.T.a;g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,p));g.stroke()}}
+function svgToImg(svg,sz){const T=wTheme();let s=String(svg).replace(/var\(--a\)/g,T.a).replace(/var\(--w\)/g,T.a);if(!/xmlns=/.test(s))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="'+sz+'" height="'+sz+'"');
+  return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)})}
+
+const WIDGETS={
+ streak:{w:440,h:440,tint:1,draw:async X=>{const T=X.T;wicon(X,'flame',220,112,112,T.a,1.5);wtext(X,fa(A.streak),220,282,132,800,T.text);wtext(X,A.streak?'روز پیاپی':'امروز شروع کن',220,346,42,500,T.mute);
+   for(let i=0;i<7;i++){const d=A.today-6+i,on=(A.byDay[d]||0)>0;X.g.beginPath();X.g.arc(220+(3-i)*44,396,11,0,7);X.g.fillStyle=on?T.a:T.s2;X.g.fill()}}},
+ today:{w:440,h:440,draw:async X=>{const T=X.T,p=A.todaySec/(S.goal*60);wring(X,220,205,128,26,p);wtext(X,fmtDur(A.todaySec),220,222,66,800,T.text);wtext(X,'امروز',220,278,38,500,T.mute);wtext(X,`هدف ${fmtDur(S.goal*60)} • ${fa(Math.min(100,Math.round(p*100)))}٪`,220,404,36,500,T.mute)}},
+ timer:{w:880,h:440,draw:async X=>{const T=X.T,p=A.todaySec/(S.goal*60);wicon(X,'timer',W_R-30,96,64,T.a,1.7);wtext(X,subj,W_R-110,112,64,800,T.text,'right');wtext(X,`${fa(Math.round((tgt()||S.set.focus*60)/60))} دقیقه تمرکز`,W_R,178,40,500,T.mute,'right');
+   wrr(X,64,70,300,150,75,T.a);wtext(X,'شروع',214,170,62,800,T.ink);
+   wtext(X,`امروز ${fmtDur(A.todaySec)} از ${fmtDur(S.goal*60)}`,W_R,320,36,500,T.mute,'right');wrr(X,64,350,880-128,16,8,T.s2);wrr(X,64+(880-128)*(1-Math.min(1,p)),350,(880-128)*Math.min(1,p),16,8,T.a)}},
+ timer_run:{w:880,h:440,draw:async X=>{const T=X.T;wicon(X,'tree',W_R-30,96,64,T.a,1.7);wtext(X,subj,W_R-110,112,64,800,T.text,'right');wtext(X,'در حال تمرکز…',W_R,178,40,500,T.a,'right');wtext(X,'زمان باقی‌مانده',W_R,330,34,500,T.mute,'right');wrr(X,64,350,880-128,16,8,T.s2);wrr(X,880-64-(880-128)*.35,350,(880-128)*.35,16,8,T.a)}},
+ cards:{w:440,h:440,tint:1,draw:async X=>{const T=X.T,n=dueCards().length;wicon(X,n?'cards':'check',220,112,104,T.a,1.5);wtext(X,fa(n),220,282,128,800,T.text);wtext(X,n?'کارت برای مرور':'همه مرور شده',220,346,42,500,T.mute);wtext(X,`${fa(S.flashcards.length)} کارت کل`,220,402,32,500,T.mute)}},
+ plan:{w:880,h:440,draw:async X=>{const T=X.T,it=todayItems(),done=it.filter(i=>i.done).length;wtext(X,'برنامه امروز',W_R,96,52,800,T.text,'right');wtext(X,it.length?`${fa(done)} از ${fa(it.length)}`:'',64,92,38,500,T.mute,'left');
+   if(!it.length){wtext(X,'برای امروز چیزی نچیدی',440,250,44,500,T.mute);wtext(X,'بزن تا مربی هفته‌ات رو بچینه',440,310,34,500,T.mute);return}
+   it.slice(0,4).forEach((x,i)=>{const y=150+i*68;X.g.beginPath();X.g.arc(W_R-18,y+22,17,0,7);if(x.done){X.g.fillStyle=T.a;X.g.fill()}else{X.g.strokeStyle=T.mute;X.g.lineWidth=3;X.g.stroke()}
+     const col_=x.done?T.mute:T.text;wtext(X,x.title.length>26?x.title.slice(0,25)+'…':x.title,W_R-58,y+36,42,500,col_,'right');
+     if(x.done){X.g.font=`500 42px ${X.fam}`;const tw=X.g.measureText(x.title.length>26?x.title.slice(0,25)+'…':x.title).width;X.g.strokeStyle=T.mute;X.g.lineWidth=3;X.g.beginPath();X.g.moveTo(W_R-58,y+24);X.g.lineTo(W_R-58-tw,y+24);X.g.stroke()}
+     X.g.beginPath();X.g.arc(150,y+22,9,0,7);X.g.fillStyle=col(x.subj||'');X.g.fill();wtext(X,x.min?`${fa(x.min)}د`:'',120,y+34,34,500,T.mute,'right')})}},
+ week:{w:880,h:440,draw:async X=>{const T=X.T,vals=Array.from({length:7},(_,i)=>{const d=A.today-6+i;return{d,v:(A.byDay[d]||0)/60}}),mx=Math.max(S.goal,...vals.map(x=>x.v),30),tot=vals.reduce((n,x)=>n+x.v,0);
+   wtext(X,'این هفته',W_R,92,52,800,T.text,'right');wtext(X,fmtDur(tot*60),64,90,42,700,T.a,'left');
+   const bw=82,gap=(880-128-bw*7)/6,base=370,H=190;X.g.setLineDash([10,10]);X.g.strokeStyle=T.mute;X.g.globalAlpha=.6;X.g.lineWidth=2.5;X.g.beginPath();X.g.moveTo(64,base-S.goal/mx*H);X.g.lineTo(816,base-S.goal/mx*H);X.g.stroke();X.g.setLineDash([]);X.g.globalAlpha=1;
+   vals.forEach((x,i)=>{const px=816-bw-(bw+gap)*i,h=x.v?Math.max(10,x.v/mx*H):6;wrr(X,px,base-h,bw,h,14,i===6?T.a:(x.v>=S.goal?T.a:walpha(T.a,.4)));wtext(X,wdLetter(x.d),px+bw/2,412,34,500,i===6?T.text:T.mute)})}},
+ garden:{w:880,h:660,draw:async X=>{const T=X.T,it=gardenList().slice(-16);wtext(X,'باغ من',W_R,96,52,800,T.text,'right');wtext(X,`${fa(S.logs.filter(l=>l.sec>=60).length)} درخت • ${fa(S.flowers.length)} گل`,64,92,36,500,T.mute,'left');
+   if(!it.length){wtext(X,'باغت خالیه؛ اولین جلسه رو شروع کن',440,360,44,500,T.mute);return}
+   const ims=await Promise.all(it.map(x=>svgToImg(itemSvg(x,false),240)));
+   it.forEach((x,i)=>{const r=Math.floor(i/8),c=i%8,sz=96,px=816-sz-c*(sz+4),py=140+r*220;if(ims[i])X.g.drawImage(ims[i],px-4,py,sz+8,sz+8)});
+   for(let r=0;r<Math.ceil(it.length/8);r++){X.g.fillStyle=walpha(T.mute,.35);X.g.fillRect(64,140+r*220+112,752,6)}}},
+ exam:{w:440,h:220,draw:async X=>{const T=X.T,ex=nearestExam();wicon(X,'flag',330,62,52,T.a,1.7);
+   if(!ex){wtext(X,'امتحانی ثبت نشده',220,150,40,500,T.mute);return}
+   wtext(X,ex.d===0?'امروز':fa(ex.d),110,140,96,800,T.text);wtext(X,ex.d===0?'روز امتحانه':'روز تا امتحان',330,130,34,500,T.mute);wtext(X,ex.x.title.length>22?ex.x.title.slice(0,21)+'…':ex.x.title,220,200,34,700,T.text)}},
+ missions:{w:440,h:440,draw:async X=>{const T=X.T,ms=missionList('d'),d=ms.filter(m=>m.done).length;wring(X,220,170,100,22,d/Math.max(1,ms.length));wtext(X,`${fa(d)}/${fa(ms.length)}`,220,186,62,800,T.text);
+   wtext(X,'ماموریت‌های امروز',220,330,38,700,T.text);const nx=ms.find(m=>!m.done);wtext(X,nx?(nx.t.length>16?nx.t.slice(0,15)+'…':nx.t):'همه کامل شد',220,386,34,500,T.mute)}},
+ level:{w:440,h:220,draw:async X=>{const T=X.T,min=xpTotal(),L=lvlOf(min),st=20*(L-1)**2,nx=20*L**2,pr=Math.min(1,(min-st)/(nx-st));wrr(X,300,40,100,100,28,walpha(T.a,.18),T.a,3);wtext(X,fa(L),350,108,60,800,T.a);
+   wtext(X,LV[Math.min(L-1,LV.length-1)],280,84,44,800,T.text,'right');wtext(X,`${fa(Math.floor(min-st))} / ${fa(nx-st)}`,280,128,30,500,T.mute,'right');wrr(X,40,164,360,16,8,T.s2);wrr(X,400-360*pr,164,360*pr,16,8,T.a)}},
+ quote:{w:880,h:220,tint:1,draw:async X=>{const T=X.T,q=QUOTES[(A.today%QUOTES.length+QUOTES.length)%QUOTES.length],ls=wwrap(X,q,700,44,500);wicon(X,'sprout',W_R-30,70,60,T.a,1.7);ls.slice(0,2).forEach((l,i)=>wtext(X,l,W_R-90,92+i*62,44,500,T.text,'right'))}},
+ tree:{w:440,h:440,draw:async X=>{const T=X.T,e=elapsed(),Tt=tgt(),p=Tt?Math.min(1,e/Tt):.5,last=gardenList().filter(x=>x.t==='tree').slice(-1)[0],useRun=(run||e>0)&&!isBrk();
+   const svg=useRun?plant(p,col(subj),{sp:spOf(subj),sun:true}):(last?itemSvg(last,false):plant(.3,col(subj),{sp:spOf(subj)}));const im=await svgToImg(svg,300);if(im)X.g.drawImage(im,70,24,300,300);
+   wtext(X,useRun?STAGES[stageOf(p)][1]:(last?'آخرین درخت من':'اولین جلسه رو شروع کن'),220,372,42,700,T.text);wtext(X,useRun?subj:(last?last.subj:''),220,414,32,500,T.mute)}},
+ mini:{w:880,h:220,draw:async X=>{const T=X.T,cols=[['flame',fa(A.streak),'روز پیاپی'],['clock',fmtDur(A.todaySec),'امروز'],['cards',fa(dueCards().length),'کارت مرور']];
+   cols.forEach((c,i)=>{const cx=740-i*290;wicon(X,c[0],cx,62,50,T.a,1.7);wtext(X,c[1],cx,142,58,800,T.text);wtext(X,c[2],cx,190,30,500,T.mute);if(i<2){X.g.fillStyle=T.line;X.g.fillRect(cx-145-1.5,44,3,132)}})}}
+};
+const W_R=816;   // right content edge for 880px-wide widgets
+const WLIST=[['streak','پیاپی'],['today','امروز'],['timer','تایمر'],['cards','کارت‌ها'],['plan','برنامه'],['week','هفته'],['garden','باغ'],['exam','امتحان'],['missions','ماموریت‌ها'],['level','سطح'],['quote','انگیزه'],['tree','درخت'],['mini','خلاصه']];
+async function renderWidgetImages(){
+  A=agg();const f=wFam();try{await Promise.all([document.fonts.load(`500 30px ${f}`),document.fonts.load(`800 30px ${f}`)])}catch(e){}
+  const out={};
+  for(const [name,def] of Object.entries(WIDGETS)){const X=wcard(def.w,def.h,def.tint);if(def.w===440&&def.h===220){}try{await def.draw(X)}catch(e){console.error('widget',name,e)}out[name]=X.c.toDataURL('image/png')}
+  return out;
+}
+let wHash={},wBusy=false,wPending=false,wTimerH=null;
+async function pushWidgets(force){
+  if(!WB||S.set.widgets===false)return;
+  if(wBusy){wPending=true;return}wBusy=true;
+  try{const imgs=await renderWidgetImages();
+    for(const [n,url] of Object.entries(imgs)){const b64=url.split(',')[1],h=b64.length+':'+b64.slice(-48)+b64.slice(1200,1248);if(!force&&wHash[n]===h)continue;wHash[n]=h;await WB.update({images:{[n]:b64}})}
+    const T=tgt(),endAt=(run&&T&&!isBrk())?Date.now()+Math.max(0,Math.round((T-elapsed())*1000)):0;
+    await WB.update({timerEndAt:endAt,timerLabel:subj,timerColor:wTheme().text,refresh:true})}catch(e){console.error(e)}
+  wBusy=false;if(wPending){wPending=false;schedWidgets(600)}
+}
+const schedWidgets=(ms)=>{clearTimeout(wTimerH);wTimerH=setTimeout(()=>pushWidgets(false),ms||900)};
+{const _ra=renderAll;renderAll=function(){_ra();schedWidgets(1200)}}
+{const _sr=startRun,_st=stopRun;startRun=function(){_sr();schedWidgets(300)};stopRun=function(){_st();schedWidgets(600)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushWidgets(false)});
+setInterval(()=>{if(!document.hidden)pushWidgets(false)},5*60000);
+
+/* deep links from widgets */
+function handleDeepLink(url){
+  try{const r=String(url).replace(/^dorsino:\/\//,'').split(/[?#]/)[0].replace(/\/$/,'');
+    const m={timer:()=>go('home'),start:()=>{go('home');if(!run)toggleRun()},plan:()=>{planTab='week';go('plan')},tasks:()=>{planTab='tasks';go('plan')},exam:()=>{planTab='exams';go('plan')},cards:()=>{learnTab='cards';go('learn')},review:()=>{go('learn');ACT['rv-start']({dataset:{}})},garden:()=>{progTab='garden';go('prog')},missions:()=>{progTab='missions';go('prog')},stats:()=>{progTab='stats';go('prog')},settings:()=>go('set')};
+    (m[r]||m.timer)()}catch(e){console.error(e)}
+}
+if(APP){try{APP.addListener('appUrlOpen',e=>handleDeepLink(e.url));if(APP.getLaunchUrl)APP.getLaunchUrl().then(r=>{if(r&&r.url)setTimeout(()=>handleDeepLink(r.url),700)}).catch(()=>{})}catch(e){}}
+
+/* settings card */
+function widgetsCardHtml(){
+  return `<div class="ssec">${ic('grid',15)}ویجت‌ها</div><div class="card">${NATIVE?`${togRow('به‌روز نگه داشتن ویجت‌ها','set.widgets','هر بار که اپ استفاده می‌شه')}
+   <p class="sm muted" style="margin:10px 2px 12px;line-height:1.9">صفحه‌ی اصلی گوشی رو نگه دار ← <b style="color:var(--text)">ویجت‌ها (Widgets)</b> ← <b style="color:var(--text)">درسینو</b>. ${WLIST.length} ویجت مختلف داره.</p>
+   <div class="why" style="margin:0 0 12px">${WLIST.map(w=>`<span>${w[1]}</span>`).join('')}</div><button class="btn ghost" data-act="w-push">${ic('reset',17)}به‌روزرسانی همین حالا</button>`
+   :`<p class="sm muted" style="margin:0;line-height:1.9">ویجت‌های صفحه‌ی اصلی فقط توی نسخه‌ی اندروید (APK) کار می‌کنن. ${WLIST.length} ویجت داره: ${WLIST.map(w=>w[1]).join('، ')}.</p>`}</div>`;
+}
+ACT['w-push']=async()=>{await pushWidgets(true);toast(`${ic('check',18)} ویجت‌ها به‌روز شد`)};
+setTimeout(()=>pushWidgets(false),2500);
