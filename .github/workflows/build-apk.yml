@@ -1,6 +1,11 @@
 name: Build APK
 on:
   workflow_dispatch:
+    inputs:
+      widgets:
+        description: 'Include home-screen widgets (uncheck if the build fails)'
+        type: boolean
+        default: true
 permissions:
   contents: write
 jobs:
@@ -76,8 +81,13 @@ jobs:
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application|' "$f"
           g=android/app/build.gradle
-          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"6.${{ github.run_number }}\"/" "$g"
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"7.${{ github.run_number }}\"/" "$g"
           grep -n "versionCode\|versionName" "$g"
+      - name: Add widgets
+        if: ${{ inputs.widgets }}
+        run: |
+          unzip -q -o android-widgets.zip -d widgets_src
+          bash widgets_src/apply.sh app/android
       - name: Icons
         working-directory: app
         continue-on-error: true
@@ -101,17 +111,4 @@ jobs:
           echo "$KS_B64" | base64 -d > dorsino.p12
           "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
           "$BT/apksigner" sign --ks dorsino.p12 --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias dorsino --out "dorsino-v${{ github.run_number }}.apk" aligned.apk
-          "$BT/apksigner" verify --print-certs "dorsino-v${{ github.run_number }}.apk"
-          rm -f dorsino.p12 aligned.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dorsino-apk
-          path: app/dorsino-v${{ github.run_number }}.apk
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ github.run_number }}
-          name: درسینو نسخه ${{ github.run_number }}
-          body: نسخه‌ی امضاشده‌ی درسینو. روی نسخه‌ی قبلی نصب کن تا آپدیت بشه و اطلاعاتت بمونه.
-          files: app/dorsino-v${{ github.run_number }}.apk
-          make_latest: true
+          "$BT/a
