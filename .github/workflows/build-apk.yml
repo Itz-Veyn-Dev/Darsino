@@ -13,10 +13,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check repository files
+        run: |
+          missing=0
+          for f in index.html app.js app.css sw.js manifest.webmanifest icons fonts; do
+            if [ ! -e "$f" ]; then echo "::error::Missing in repo root: $f"; missing=1; fi
+          done
+          if [ "${{ inputs.widgets }}" = "true" ]; then
+            if [ ! -f android-widgets.zip ]; then
+              echo "::error::Missing in repo root: android-widgets.zip (upload it, or run again with the widgets checkbox off)"; missing=1
+            elif ! unzip -tq android-widgets.zip > /dev/null 2>&1; then
+              echo "::error::android-widgets.zip is corrupted. Upload the original zip again (do not unzip it)."; missing=1
+            fi
+          fi
+          ls -la
+          exit $missing
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -86,6 +101,8 @@ jobs:
       - name: Add widgets
         if: ${{ inputs.widgets }}
         run: |
+          set -e
+          cp -r app/android app/android_plain
           unzip -q -o android-widgets.zip -d widgets_src
           bash widgets_src/apply.sh app/android
       - name: Icons
@@ -98,7 +115,28 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease
+          set +e
+          ./gradlew assembleRelease 2>&1 | tee ../build.log
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -ne 0 ]; then
+            echo "::group::Build errors"
+            grep -n -B1 -A4 "error:\|^e: \|What went wrong" ../build.log | head -80 || true
+            echo "::endgroup::"
+            grep -m6 "error:\|^e: " ../build.log | while IFS= read -r line; do echo "::error::$line"; done || true
+            if [ -d ../android_plain ]; then
+              echo "::warning::Build with widgets failed. Building again without widgets."
+              cd ..
+              rm -rf android
+              mv android_plain android
+              npx cap sync android
+              cd android
+              chmod +x gradlew
+              ./gradlew assembleRelease
+            else
+              exit "$code"
+            fi
+          fi
       - name: Sign APK with the permanent key
         working-directory: app
         env:
@@ -106,9 +144,29 @@ jobs:
           KS_PASS: ${{ secrets.DORSINO_KEYSTORE_PASSWORD }}
         run: |
           set -e
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la android/app/build/outputs/apk/release/ || true
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          if [ -z "$BT" ] || [ -z "$UNSIGNED" ]; then
+            echo "::error::Release APK or Android build-tools not found"; exit 1
+          fi
+          echo "build-tools: $BT"
+          echo "unsigned: $UNSIGNED"
           echo "$KS_B64" | base64 -d > dorsino.p12
           "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
           "$BT/apksigner" sign --ks dorsino.p12 --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias dorsino --out "dorsino-v${{ github.run_number }}.apk" aligned.apk
-          "$BT/a
+          "$BT/apksigner" verify --print-certs "dorsino-v${{ github.run_number }}.apk"
+          rm -f dorsino.p12 aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dorsino-apk
+          path: app/dorsino-v${{ github.run_number }}.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: درسینو نسخه ${{ github.run_number }}
+          body: نسخه‌ی امضاشده‌ی درسینو. روی نسخه‌ی قبلی نصب کن تا آپدیت بشه و اطلاعاتت بمونه.
+          files: app/dorsino-v${{ github.run_number }}.apk
+          make_latest: true
