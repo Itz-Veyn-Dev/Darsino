@@ -605,3 +605,81 @@ nav .dotb.on{display:block}
 .spark{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--rc);box-shadow:0 0 10px var(--rc);pointer-events:none;animation:sparkf 1.4s ease-out forwards;z-index:1}
 @keyframes sparkf{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 .themeprev{display:flex;gap:6px;justify-content:center;margin:6px 0}.themeprev i{width:42px;height:42px;border-radius:14px;border:2px solid rgba(255,255,255,.3)}
+
+/* ====================== motion ====================== */
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+.view{position:relative;z-index:1}
+.view.on{animation:none}
+.view.on.vin{animation:viewIn .42s var(--ease) both}
+@keyframes viewIn{from{opacity:0;transform:translateX(var(--vx,0)) scale(.985)}to{opacity:1;transform:none}}
+.mo-in{animation:moIn .55s var(--ease) both;animation-delay:calc(var(--i,0)*48ms + 40ms)}
+@keyframes moIn{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:none}}
+.rv{opacity:0;transform:translateY(26px) scale(.98);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.rv.rv-in{opacity:1;transform:none}
+.mo-grow{animation:moGrow .8s var(--ease) both;animation-delay:calc(var(--i,0)*28ms);transform-origin:50% 100%}
+@keyframes moGrow{from{transform:scaleY(0)}to{transform:none}}
+.mo-pop{animation:moPop .45s var(--spring) both;animation-delay:calc(var(--i,0)*7ms)}
+@keyframes moPop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+.hbar .b i{transition:width .9s var(--ease)}
+
+/* press feedback + smooth state changes */
+button,.btn,.chip,.cc,.legc,.bxc{-webkit-tap-highlight-color:transparent}
+button:not(:disabled){transition:transform .22s var(--spring),background-color .25s,border-color .25s,color .25s,box-shadow .3s,opacity .25s}
+button:not(:disabled):active{transform:scale(.94)}
+.legc:active,.cc:active{transform:scale(.97)}
+.btn{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:ripple .6s var(--ease) forwards;pointer-events:none}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+html.th-anim *,html.th-anim *::before,html.th-anim *::after{transition:background-color .5s,color .5s,border-color .5s,fill .5s,stroke .5s,box-shadow .5s!important}
+
+/* segmented pill */
+.seg{position:relative}
+.seg.mp button{position:relative;z-index:1}
+.seg.mp button.on{background:none}
+.segpill{position:absolute;top:4px;bottom:4px;left:0;border-radius:10px;background:var(--s2);box-shadow:0 2px 10px rgba(0,0,0,.18);transition:transform .4s cubic-bezier(.3,1.2,.5,1),width .35s var(--ease),opacity .2s;z-index:0;pointer-events:none}
+
+/* nav */
+nav{transition:transform .38s var(--ease)}
+nav.nav-hide{transform:translateY(110%)}
+nav button.on .nb{animation:nbIn .5s var(--spring)}
+nav button.on .nb svg{animation:icoPop .55s var(--spring)}
+@keyframes nbIn{from{transform:scale(.6);opacity:.4}to{transform:none;opacity:1}}
+@keyframes icoPop{0%{transform:translateY(7px) scale(.7)}55%{transform:translateY(-4px) scale(1.18)}100%{transform:none}}
+nav button .dotb.on{animation:dotPulse 2s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a) 55%,transparent)}50%{box-shadow:0 0 0 5px transparent}}
+
+/* sheet + toast */
+#sheet .bd{animation:fadein .3s;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#sheet .panel{animation:sheetUp .55s var(--spring)}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+#sheet.out .panel{animation:sheetDown .24s cubic-bezier(.5,0,.9,.4) both}
+#sheet.out .bd{animation:fadeout .24s both}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+@keyframes fadeout{to{opacity:0}}
+.toast{animation:toastIn .5s var(--spring)}
+.toast.out{animation:toastOut .26s ease-in both}
+@keyframes toastIn{from{transform:translateY(-34px) scale(.88);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastOut{to{transform:translateY(-20px) scale(.92);opacity:0}}
+
+/* ambient + scroll progress */
+#ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#ambient i{position:absolute;border-radius:50%;opacity:.11;background:radial-gradient(closest-side,var(--a),transparent);will-change:transform}
+#ambient i:nth-child(1){width:70vmax;height:70vmax;left:-28vmax;top:-26vmax;animation:drift1 28s ease-in-out infinite alternate}
+#ambient i:nth-child(2){width:60vmax;height:60vmax;right:-26vmax;top:30vh;opacity:.08;animation:drift2 34s ease-in-out infinite alternate}
+#ambient i:nth-child(3){width:50vmax;height:50vmax;left:-10vmax;bottom:-24vmax;opacity:.07;animation:drift3 30s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(18vmax,12vmax) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-16vmax,-10vmax) scale(.9)}}
+@keyframes drift3{to{transform:translate(14vmax,-12vmax) scale(1.2)}}
+#sprog{position:fixed;top:0;left:0;right:0;height:3px;z-index:70;pointer-events:none;transform-origin:100% 50%;transform:scaleX(0);background:linear-gradient(270deg,var(--a),color-mix(in srgb,var(--a) 40%,#7aa8ff));border-radius:0 0 3px 3px;opacity:.9}
+
+/* living home screen */
+.ring-wrap::before{animation:ringBreath 6s ease-in-out infinite}
+@keyframes ringBreath{0%,100%{transform:scale(.94);opacity:.8}50%{transform:scale(1.04);opacity:1}}
+.cb.main .ic{animation:mainGlow 3.4s ease-in-out infinite}
+@keyframes mainGlow{0%,100%{box-shadow:0 10px 26px color-mix(in srgb,var(--a) 28%,transparent)}50%{box-shadow:0 12px 40px color-mix(in srgb,var(--a) 55%,transparent),0 0 0 8px color-mix(in srgb,var(--a) 9%,transparent)}}
+#plant>svg{animation:plantFloat 5.5s ease-in-out infinite}
+@keyframes plantFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.gt:hover,.gt.on{transform:translateY(-3px) scale(1.06)}
+.bxc.has .art{animation:bxbob 3s ease-in-out infinite}
+.legc .art{animation:bxbob 4.5s ease-in-out infinite}
+html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none!important;transition:none!important}
