@@ -100,9 +100,9 @@ Object.assign(ICO,{
 /* ---------- storage ---------- */
 const KEY='dorsino-v1';let mem=null;
 const store={get(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):mem}catch(e){return mem}},set(v){mem=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
-const THEMES=[{id:'night',n:'شب',c:['#0e1116','#1e232c','#8fc1a4']},{id:'day',n:'روز',c:['#eef0f3','#ffffff','#2f6f57']},{id:'ocean',n:'اقیانوس',c:['#0b141d','#192838','#7db3d8']},{id:'amber',n:'کهربا',c:['#121110','#24221f','#d6a863']},{id:'forest',n:'جنگل',c:['#0d1410','#1b271f','#9cc58a']},{id:'sunset',n:'غروب',c:['#17111a','#281f2d','#d79aa0']}];
+const THEMES=[{id:'night',n:'شب',c:['#0e1116','#1e232c','#8fc1a4']},{id:'day',n:'روز',c:['#eef0f3','#ffffff','#2f6f57']},{id:'ocean',n:'اقیانوس',c:['#0b141d','#192838','#7db3d8']},{id:'amber',n:'کهربا',c:['#121110','#24221f','#d6a863']},{id:'forest',n:'جنگل',c:['#0d1410','#1b271f','#9cc58a']},{id:'sunset',n:'غروب',c:['#17111a','#281f2d','#d79aa0']},{id:'ruby',n:'یاقوت',c:['#150a0e','#2d1620','#ff6f8e'],lock:1},{id:'aurora',n:'شفق قطبی',c:['#070d1c','#162345','#5ef0cf'],lock:1},{id:'goldnight',n:'نیمه‌شب طلایی',c:['#0b0a07','#211c10','#ffcb52'],lock:1}];
 const FONTS=[{id:'IRANSansX',n:'ایران‌سنس ایکس',local:1,t:'IRANSansX'},{id:'Peyda',n:'پیدا',local:1,t:'Peyda'},{id:'Doran',n:'دوران',local:1,t:'Doran'},{id:'Plasma',n:'پلاسما (تزئینی)',local:1,t:'Plasma'},{id:'Vazirmatn',n:'وزیرمتن',g:'Vazirmatn:wght@400;500;700;800'},{id:'Tajawal',n:'تجوال',g:'Tajawal:wght@400;500;700;800'},{id:'Noto Sans Arabic',n:'نوتو سنس',g:'Noto+Sans+Arabic:wght@400;500;700;800'},{id:'IBM Plex Sans Arabic',n:'آی‌بی‌ام پلکس',g:'IBM+Plex+Sans+Arabic:wght@400;500;700'},{id:'Noto Naskh Arabic',n:'نوتو نسخ',g:'Noto+Naskh+Arabic:wght@400;500;700'},{id:'system-ui',n:'فونت سیستم'}];
-const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],weekly:{},missions:{},mseen:{},species:{},upd:null,xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
+const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],rw:{coins:0,box:{wood:0,silver:0,gold:0,legend:0},pity:0,opened:0,quotes:[],decos:[],themes:[],titles:[],title:'',boost:0,shield:0,sd:{},day:{},sm:{},hist:[],welcomed:false},weekly:{},missions:{},mseen:{},species:{},upd:null,xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
   reminder:{on:false,time:'19:00',last:''},
   set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true,widgets:true}};
 let S=(()=>{
@@ -123,6 +123,11 @@ let S=(()=>{
   if(!Array.isArray(s.subjects)||!s.subjects.length)s.subjects=DEF.subjects.slice();
   s.theme=({light:'day'})[s.theme]||s.theme;if(!THEMES.some(t=>t.id===s.theme))s.theme='night';
   if(!FONTS.some(f=>f.id===s.font))s.font='IRANSansX';
+  s.rw=Object.assign(JSON.parse(JSON.stringify(DEF.rw)),(r.rw&&typeof r.rw==='object')?r.rw:{});
+  ['quotes','decos','themes','titles','hist'].forEach(k=>{if(!Array.isArray(s.rw[k]))s.rw[k]=[]});
+  ['sd','sm','day'].forEach(k=>{if(!s.rw[k]||typeof s.rw[k]!=='object')s.rw[k]={}});
+  if(!s.rw.box||typeof s.rw.box!=='object')s.rw.box={};['wood','silver','gold','legend'].forEach(k=>s.rw.box[k]=+s.rw.box[k]||0);
+  ['coins','pity','opened','boost','shield'].forEach(k=>s.rw[k]=Math.max(0,+s.rw[k]||0));
   if(!s.ach||typeof s.ach!=='object')s.ach={};s.xp=+s.xp||0;
   return s})();
 function pad2(n){return String(n).padStart(2,'0')}
@@ -166,7 +171,7 @@ function applyFont(){const f=FONTS.find(x=>x.id===S.font)||FONTS[0];loadFont(f.i
 /* ---------- toasts / sheet / confetti / sounds ---------- */
 function toast(msg,act,fn){const e=document.createElement('div');e.className='toast';e.innerHTML=`<span style="display:flex;align-items:center;gap:8px">${msg}</span>`;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{fn&&fn();e.remove()};e.appendChild(b)}$('#toasts').appendChild(e);setTimeout(()=>e.remove(),act?5000:2800)}
 let tq=[],tbusy=false;
-function toastQ(m){tq.push(m);if(!tbusy)(function n(){const m=tq.shift();if(!m){tbusy=false;return}tbusy=true;toast(m);setTimeout(n,1700)})()}
+function toastQ(m){tq.push(m);if(!tbusy)(function n(){const m=tq.shift();if(!m){tbusy=false;return}tbusy=true;if(typeof m==='object')toast(m.m,m.act,m.fn);else toast(m);setTimeout(n,m&&m.act?2600:1700)})()}
 let sheetDismiss=true;
 function sheet(html,dismiss=true){$('#sheet-body').innerHTML=html;$('#sheet').classList.add('on');sheetDismiss=dismiss}
 function closeSheet(){$('#sheet').classList.remove('on')}
@@ -232,14 +237,16 @@ const ACH=[
  {id:'owl',i:'moon',t:'شب‌زنده‌دار',d:'مطالعه بعد ۱۱ شب',f:a=>a.owl},
  {id:'goal',i:'target',t:'هدف‌گیر',d:'رسیدن به هدف روزانه',f:a=>a.goalDays>=1},
  {id:'tree',i:'tree',t:'باغبان',d:'۱۰ درخت در باغ',f:a=>a.trees>=10},
- {id:'sub',i:'layers',t:'همه‌فن‌حریف',d:'۳ درس مختلف',f:a=>a.subjN>=3}
+ {id:'sub',i:'layers',t:'همه‌فن‌حریف',d:'۳ درس مختلف',f:a=>a.subjN>=3},
+ {id:'box10',i:'gift',t:'جعبه‌باز',d:'۱۰ جعبه باز کن',f:a=>S.rw.opened>=10},
+ {id:'legend',i:'crown',t:'اسطوره‌ی باغ',d:'یک درخت افسانه‌ای',f:a=>S.rare.some(r=>String(r.kind).startsWith('leg_'))}
 ];
 function agg(){
   const byDay={},bySub={},parts=[0,0,0,0];let total=0,maxSes=0,early=false,owl=false,trees=0,moodS=0,moodN=0;
   for(const l of S.logs){const d=dayIdx(l.ts);byDay[d]=(byDay[d]||0)+l.sec;bySub[l.subj]=(bySub[l.subj]||0)+l.sec;total+=l.sec;if(l.sec>maxSes)maxSes=l.sec;if(l.sec>=1200)trees++;if(l.mood){moodS+=l.mood;moodN++}
     if(l.kind!=='manual'){const h=new Date(l.ts-l.sec*1000).getHours();parts[h>=5&&h<12?0:h>=12&&h<17?1:h>=17&&h<21?2:3]+=l.sec;if(h>=4&&h<7)early=true;if(h>=23||h<3)owl=true}}
-  const today=dayIdx(Date.now());let streak=0,d=today;if(!byDay[d])d--;while(byDay[d]){streak++;d--}
-  const keys=Object.keys(byDay).map(Number).sort((a,b)=>a-b);let best=0,rn=0,prev=null;
+  const today=dayIdx(Date.now()),sh=(S.rw&&S.rw.sd)||{};let streak=0,d=today;if(!byDay[d]&&!sh[d])d--;while(byDay[d]||sh[d]){streak++;d--}
+  const keys=[...new Set(Object.keys(byDay).concat(Object.keys(sh)).map(Number))].sort((a,b)=>a-b);let best=0,rn=0,prev=null;
   for(const k of keys){rn=(prev!==null&&k===prev+1)?rn+1:1;if(rn>best)best=rn;prev=k}
   const goalDays=keys.filter(k=>byDay[k]>=S.goal*60).length;
   return{byDay,bySub,parts,total,maxSes,early,owl,trees,n:S.logs.length,today,todaySec:byDay[today]||0,streak,best,goalDays,subjN:Object.keys(bySub).length,mood:moodN?moodS/moodN:0}}
@@ -712,7 +719,7 @@ function missionList(kind){
 }
 function claimMission(pk,id){
   const m=[].concat(missionList('d'),missionList('w'),missionList('L')).find(x=>x.id===id&&x.pk===pk);if(!m||!m.done||m.claimed)return null;
-  S.missions[pk]=S.missions[pk]||{claimed:[]};S.missions[pk].claimed.push(id);S.xp=(S.xp||0)+m.xp;
+  S.missions[pk]=S.missions[pk]||{claimed:[]};S.missions[pk].claimed.push(id);S.xp=(S.xp||0)+m.xp;rwOnMission(pk,m);
   let rare=null;if(m.rare){rare={id:Date.now(),ts:Date.now(),kind:m.rare,name:RARE[m.rare][0]};S.rare.push(rare)}
   save();return{m,rare};
 }
@@ -735,7 +742,7 @@ function renderAll(){
   A=agg();renderHome();
   if(curView==='plan')renderPlan();else if(curView==='learn')renderLearn();else if(curView==='prog')renderProg();else if(curView==='set')renderSet();
   $('#learn-dot').classList.toggle('on',dueCards().length>0);
-  $('#prog-dot').classList.toggle('on',[].concat(missionList('d'),missionList('w'),missionList('L')).some(m=>m.done&&!m.claimed));
+  $('#prog-dot').classList.toggle('on',[].concat(missionList('d'),missionList('w'),missionList('L')).some(m=>m.done&&!m.claimed)||rwBoxCount()>0);
   if(roomOn)renderRoomTasks();
 }
 function startSession(sName,mins,taskId){
@@ -783,8 +790,10 @@ function renderHome(){
   const h=new Date().getHours();
   $('#hello-s').textContent=h<5?'شب بخیر':h<12?'صبح بخیر':h<17?'روز بخیر':h<21?'عصر بخیر':'شب بخیر';
   $('#hello-n').textContent=S.name||'خوش اومدی';
+  {const t=rwTitleName();if(t)$('#hello-s').textContent+=' • '+t}
   const L=lvlOf(xpTotal()),ex=nearestExam(),due=dueCards().length;
   $('#chips').innerHTML=`<span class="c2">${ic('flame',16)}<b>${fa(A.streak)}</b> روز پیاپی</span><span class="c2">${ic('bolt',16)}سطح <b>${fa(L)}</b></span>`+(due?`<button class="c2" data-act="rv-start" style="cursor:pointer">${ic('cards',16)}<b>${fa(due)}</b> کارت برای مرور</button>`:'')+(ex?`<span class="c2">${ic('flag',16)}${ex.d===0?'<b>امروز</b> '+esc(ex.x.title):`<b>${fa(ex.d)}</b> روز تا ${esc(ex.x.title)}`}</span>`:'');
+  $('#chips').insertAdjacentHTML('beforeend',rwChips());
   $('#subj-pick').innerHTML=S.subjects.map(s=>`<button class="chip ${s===subj?'on':''}" data-act="pick-subj" data-s="${esc(s)}"><span class="dot" style="background:${col(s)}"></span>${esc(s)}</button>`).join('')+`<button class="chip add" data-act="add-subj-sheet">${ic('plus',14)} درس</button>`;
   const items=todayItems(),done=items.filter(i=>i.done).length,pct=Math.min(100,A.todaySec/(S.goal*60)*100);
   const ms=missionList('d'),md=ms.filter(m=>m.done).length;
@@ -981,6 +990,7 @@ function drawReview(){
   if(rv.i>=rv.q.length){
     const acc=rv.n?Math.round(rv.good/rv.n*100):0,mins=Math.max(1,Math.round((Date.now()-rv.t0)/60000));let flower='';
     if(rv.n>=5){S.flowers.push({id:Date.now(),ts:Date.now(),count:rv.n,acc,subj:rv.subj||S.flashcards.find(c=>c.id===(rv.q[0]||{}).id)?.subj||''});flower=`<p class="p" style="text-align:center">${ic('sprout',15)} یک گل تازه توی باغت کاشته شد</p>`;if(acc>=80)confetti()}
+    if(rv.n>=5){rwOnReview(rv.n);setTimeout(rwFlush,900)}
     save();
     el.innerHTML=`<div class="rv-top"><button class="ib" data-act="rv-close" aria-label="بستن">${ic('x',20)}</button></div><div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><div class="tour-ic">${ic('check',34)}</div><h2 style="margin:0 0 6px">مرور تموم شد</h2><p class="muted" style="margin:0 0 18px">آفرین؛ همین ثبات حافظه‌ی بلندمدت می‌سازه</p>
     <div class="kpis" style="text-align:right"><div class="kpi"><span>کارت مرور شده</span><b>${fa(rv.n)}</b></div><div class="kpi"><span>پاسخ درست</span><b>${fa(acc)}٪</b></div></div>${flower}</div>
@@ -1060,7 +1070,7 @@ ACT['test-add']=()=>{
 ACT['test-save']=()=>{clearErr();const n=+$('#ts-n').value,c=+$('#ts-c').value,w=+$('#ts-w').value,b=+$('#ts-b').value,m=+$('#ts-m').value;
   if(!(n>=1))return ferr('e-ts','تعداد کل تست‌ها رو وارد کن');if([c,w,b,m].some(x=>!(x>=0)))return ferr('e-ts','عددها نباید منفی یا خالی باشن');
   if(c+w+b!==n)return ferr('e-ts',`جمع درست و غلط و نزده (${fa(c+w+b)}) باید برابر کل تست‌ها (${fa(n)}) باشه`);if(!(m>=1))return ferr('e-ts','زمان آزمون رو وارد کن');
-  S.tests.push({id:Date.now(),subj:$('#ts-s').value,count:n,correct:c,wrong:w,blank:b,minutes:m,note:$('#ts-t').value.trim(),ts:Date.now()});save();closeSheet();renderAll();
+  S.tests.push({id:Date.now(),subj:$('#ts-s').value,count:n,correct:c,wrong:w,blank:b,minutes:m,note:$('#ts-t').value.trim(),ts:Date.now()});rwOnTest();save();setTimeout(rwFlush,500);closeSheet();renderAll();
   const ms=missionNotices();ms.forEach(toastQ);if(!ms.length)toast(`${ic('check',18)} آزمون ثبت شد؛ تحلیل به‌روز شد`)};
 
 /* --- notes --- */
@@ -1077,7 +1087,7 @@ ACT['note-save']=()=>{clearErr();const t=$('#nt-t').value.trim();if(!t)return fe
 function progActs(){
   $('#prog-act').innerHTML=progTab==='stats'?`<button class="ib" data-act="report" aria-label="گزارش هفته">${ic('share',19)}</button>`:progTab==='hist'?`<button class="ib on" data-act="log-add" aria-label="ثبت دستی">${ic('plus',20)}</button>`:'';
 }
-function renderProg(){setSeg('prog-seg',progTab);progActs();$('#prog-body').innerHTML=progTab==='stats'?statsHtml():progTab==='garden'?gardenHtml():progTab==='missions'?missionsHtml():histHtml()}
+function renderProg(){setSeg('prog-seg',progTab);progActs();$('#prog-body').innerHTML=progTab==='stats'?statsHtml():progTab==='garden'?gardenHtml():progTab==='missions'?missionsHtml():progTab==='rewards'?rewardsHtml():histHtml()}
 ACT['range']=a=>{range=+a.dataset.r;renderProg()};
 
 /* --- stats --- */
@@ -1116,27 +1126,30 @@ function gardenList(){
   S.logs.filter(l=>l.sec>=60).forEach(l=>it.push({t:'tree',ts:l.ts,sec:l.sec,subj:l.subj,mood:l.mood,note:l.note,task:l.task,kind:l.kind,sp:species(l.sec)}));
   S.flowers.forEach(f=>it.push({t:'flower',ts:f.ts,count:f.count,acc:f.acc,subj:f.subj}));
   S.rare.forEach(r=>it.push({t:'rare',ts:r.ts,kind:r.kind,name:r.name}));
+  (S.rw.decos||[]).forEach(d=>it.push({t:'deco',ts:d.ts,id:d.id}));
   S.wilted.forEach(w=>it.push({t:'wilt',ts:w.ts,subj:w.subj,min:w.min}));
   return it.sort((a,b)=>a.ts-b.ts);
 }
 function itemSvg(it,sway){
   if(it.t==='tree')return plant(it.sp.p,col(it.subj),{sp:spOf(it.subj),sun:false,bloom:it.sp.bloom,fruit:it.sp.fruit,sway});
   if(it.t==='flower')return flowerSvg(it.subj?col(it.subj):'#e8bcc6',S.subjects.indexOf(it.subj));
-  if(it.t==='rare')return plant(1,(RARE[it.kind]||RARE.gold)[1],{sun:false,bloom:true,sway});
+  if(it.t==='deco')return deSvg(it.id);
+  if(it.t==='rare')return String(it.kind).startsWith('leg_')?legendTree(it.kind,{sway}):rareSvg(RARE[it.kind]?it.kind:'gold',{sway});
   return plant(.55,'#8a7348',{sp:spOf(it.subj),sun:false,wilt:true});
 }
 function gardenHtml(){
   gardenItems=gardenList();const view=gardenItems.slice(-72),off=gardenItems.length-view.length;
   const nTree=gardenItems.filter(x=>x.t!=='wilt').length,gl=Math.floor(Math.sqrt(nTree/3))+1,nextAt=3*gl*gl;
   if(selTree>=view.length)selTree=-1;
-  const body=view.length?view.map((it,i)=>`<button type="button" class="gt ${it.t==='rare'?'rare':''} ${i===selTree?'sel':''}" data-act="tree-sel" data-i="${i}" aria-label="جزئیات">${itemSvg(it,false)}</button>`).join(''):empty('tree','باغت خالیه','هر جلسه‌ی مطالعه یه درخت می‌کاره. اولین جلسه‌ات رو شروع کن.',['برو به تایمر','goto-home']);
+  const body=view.length?view.map((it,i)=>`<button type="button" class="gt ${it.t==='rare'?(String(it.kind).startsWith('leg_')?'rare legend':'rare'):it.t==='deco'?'deco':''} ${i===selTree?'sel':''}" data-act="tree-sel" data-i="${i}" aria-label="جزئیات">${itemSvg(it,false)}</button>`).join(''):empty('tree','باغت خالیه','هر جلسه‌ی مطالعه یه درخت می‌کاره. اولین جلسه‌ات رو شروع کن.',['برو به تایمر','goto-home']);
   const leg=[['seed',species(300),'کمتر از ۱۵ دقیقه'],['sapling',species(1200),'۱۵ تا ۳۰ دقیقه'],['tree',species(2000),'۳۰ تا ۴۵ دقیقه'],['bloom',species(3600),'۴۵ تا ۷۵ دقیقه'],['fruit',species(5000),'بیشتر از ۷۵ دقیقه']];
   return `<div class="card"><div class="lvl"><div class="badge">${fa(gl)}</div><div class="info"><div class="r1"><b>باغ سطح ${fa(gl)}</b><span>${fa(nTree)} / ${fa(nextAt)}</span></div><div class="pbar"><i style="width:${Math.min(100,nTree/nextAt*100)}%"></i></div></div></div>
     <div class="row" style="margin-top:12px;font-size:12px;color:var(--mute);justify-content:space-between"><span>${fa(gardenItems.filter(x=>x.t==='tree').length)} درخت</span><span>${fa(S.flowers.length)} گل مرور</span><span>${fa(S.rare.length)} درخت نادر</span><span>${fa(S.wilted.length)} پژمرده</span></div></div>
   <div class="card"><div class="tinfo" id="tinfo">${view[selTree]?treeInfoHtml(view[selTree],selTree+off):''}</div><div class="garden" id="garden">${body}</div>${view.length?'<div class="hint">روی هر کدوم بزن تا جزئیاتش رو ببینی</div>':''}</div>
   <div class="card"><h3>چطور رشد می‌کنن؟</h3><div class="legend-g">${leg.map(([k,sp,c])=>`<div>${plant(sp.p,'var(--a)',{sun:false,bloom:sp.bloom,fruit:sp.fruit}).replace('<svg','<svg')}<span><b>${sp.n}</b><small>${c}</small></span></div>`).join('')}
     <div>${flowerSvg('#e8bcc6')}<span><b>گل مرور</b><small>هر مرور ۵ کارت به بالا</small></span></div>
-    <div>${plant(1,'#e0b85a',{sun:false,bloom:true})}<span><b>درخت نادر</b><small>جایزه ماموریت‌ها</small></span></div>
+    <div>${plant(1,'#e0b85a',{sun:false,bloom:true})}<span><b>درخت نادر</b><small>ماموریت‌ها و جعبه‌ها</small></span></div>
+    <div>${legendTree('leg_sun',{})}<span><b>درخت افسانه‌ای</b><small>فقط از جعبه‌ها</small></span></div>
     <div>${plant(.55,'#8a7348',{sun:false,wilt:true})}<span><b>پژمرده</b><small>جلسه‌ی رهاشده</small></span></div></div></div>
   <div class="card"><h3>گونه‌های درخت <small>برای هر درس انتخاب می‌شه</small></h3><div class="legend-g">${SPECIES.map(([id,n])=>`<div>${plant(1,'var(--a)',{sun:false,bloom:true,sp:id})}<span><b>${n}</b><small>${S.subjects.filter(x=>spOf(x)===id).map(esc).join('، ')||'—'}</small></span></div>`).join('')}</div><p class="sm muted" style="margin:10px 2px 0">از تنظیمات ← درس‌ها، نوع درخت هر درس رو عوض کن.</p></div>`;
 }
@@ -1148,7 +1161,8 @@ function treeInfoHtml(it,num){
     rows=r('تاریخ کاشت',fmtDate(it.ts))+r('مدت',fmtDur(it.sec))+r('ساعت',it.kind==='manual'?'ثبت دستی':fmtTime(it.ts-it.sec*1000)+' تا '+fmtTime(it.ts))+r('تمرکز',it.mood?ic('m'+it.mood,18)+MOODN[it.mood-1]:'ثبت نشده');
     note=(it.task?`<div class="nt">کار: ${esc(it.task)}</div>`:'')+(it.note?`<div class="nt">${esc(it.note)}</div>`:'')}
   else if(it.t==='flower'){name='گل مرور';sub='از یک جلسه‌ی مرور فلش‌کارت';rows=r('تاریخ',fmtDate(it.ts))+r('کارت مرور شده',fa(it.count))+r('پاسخ درست',fa(it.acc)+'٪')+r('درس',esc(it.subj||'ترکیبی'))}
-  else if(it.t==='rare'){name=it.name;sub='جایزه‌ی ماموریت‌ها';rows=r('تاریخ',fmtDate(it.ts))+r('نوع','نادر')}
+  else if(it.t==='deco'){const d=DECL.find(x=>x.id===it.id)||{n:'تزئین',r:0};name=d.n;sub='تزئین باغ • جایزه‌ی جعبه‌ها';rows=r('تاریخ',fmtDate(it.ts))+r('نوع',RW_R[d.r][0])}
+  else if(it.t==='rare'){const lg=String(it.kind).startsWith('leg_');name=it.name;sub=lg?'درخت افسانه‌ای • فقط از جعبه‌ها':'جایزه‌ی ماموریت‌ها و جعبه‌ها';rows=r('تاریخ',fmtDate(it.ts))+r('نوع',lg?'افسانه‌ای':RW_TR[it.kind]==='e'?'حماسی':'کمیاب')}
   else{name='درخت پژمرده';sub='جلسه رو نیمه‌کاره رها کردی';rows=r('تاریخ',fmtDate(it.ts))+r('درس',esc(it.subj||'—'))+r('زمان‌گذشته',fmtDur((it.min||0)*60))}
   return `<button class="x cl" data-act="tree-close" aria-label="بستن">${ic('x',18)}</button><div class="top"><div class="pl">${itemSvg(it,true)}</div><div><b>${name}</b><small>${sub}</small></div></div><div class="grid">${rows}</div>${note}`;
 }
@@ -1168,10 +1182,10 @@ function missionsHtml(){
   <div class="sm muted" style="text-align:center;padding:4px 20px 10px;line-height:1.9">امتیاز ماموریت‌ها به سطح تو اضافه می‌شه و ماموریت‌های بلندمدت درخت نادر می‌دن.</div>`;
 }
 ACT['miss-tab']=a=>{missTab=a.dataset.k;renderProg()};
-ACT['miss-claim']=a=>{const r=claimMission(a.dataset.pk,a.dataset.id);if(!r)return;confetti();renderAll();
+ACT['miss-claim']=a=>{const r=claimMission(a.dataset.pk,a.dataset.id);if(!r)return;confetti();renderAll();rwFlush();
   if(r.rare)sheet(`<div class="bigplant">${plant(1,RARE[r.rare.kind][1],{sun:false,bloom:true,sway:true})}</div><h2>${r.rare.name}</h2><p class="s">یه درخت نادر به باغت اضافه شد و ${fa(r.m.xp)} امتیاز گرفتی</p><button class="btn" data-act="sheet-close">عالیه</button>`);
   else toast(`${ic('gift',18)} ${fa(r.m.xp)} امتیاز گرفتی`)};
-ACT['miss-bonus']=()=>{const k='d'+todayKey();S.missions[k]=S.missions[k]||{claimed:[]};S.missions[k].bonus=1;S.xp=(S.xp||0)+50;save();confetti();renderAll();toast(`${ic('gift',18)} ۵۰ امتیاز ویژه گرفتی`)};
+ACT['miss-bonus']=()=>{const k='d'+todayKey();S.missions[k]=S.missions[k]||{claimed:[]};S.missions[k].bonus=1;S.xp=(S.xp||0)+50;rwOnBonus();save();confetti();renderAll();toast(`${ic('gift',18)} ۵۰ امتیاز ویژه گرفتی`);rwFlush()};
 
 /* --- history --- */
 function histHtml(){
@@ -1202,12 +1216,13 @@ function addLog(l){
   S.logs.push(rec);S.logs.sort((a,b)=>b.ts-a.ts);
   if(dayIdx(rec.ts)===dayIdx(Date.now()))autoCredit(rec);
   A=agg();
-  const msgs=[],nl=lvlOf(xpTotal()),pl=lvlOf(prevTotal);
+  const msgs=[],newAch=[],nl=lvlOf(xpTotal()),pl=lvlOf(prevTotal);
   if(nl>pl){msgs.push(`${ic('bolt',18)} سطح ${fa(nl)}: ${LV[Math.min(nl-1,LV.length-1)]}`);confetti()}
   if(prevToday<S.goal*60&&A.todaySec>=S.goal*60){msgs.push(`${ic('target',18)} هدف امروز کامل شد`);confetti()}
-  ACH.forEach(x=>{if(!S.ach[x.id]&&x.f(A)){S.ach[x.id]=Date.now();msgs.push(`${ic(x.i,18)} دستاورد جدید: ${x.t}`)}});
+  ACH.forEach(x=>{if(!S.ach[x.id]&&x.f(A)){S.ach[x.id]=Date.now();newAch.push(x.id);msgs.push(`${ic(x.i,18)} دستاورد جدید: ${x.t}`)}});
+  rwAfterLog(rec,prevToday,nl>pl?nl:0,newAch);rwShieldCheck();
   save();missionNotices().forEach(m=>msgs.push(m));
-  msgs.slice(0,4).forEach(toastQ);if(!msgs.length)toast(`${ic('check',18)} ثبت شد`);
+  const rwm=rwTake();msgs.slice(0,3).concat(rwm).forEach(toastQ);if(!msgs.length&&!rwm.length)toast(`${ic('check',18)} ثبت شد`);
   renderAll();schedDaily();
 }
 
@@ -1225,7 +1240,7 @@ function renderSet(){
   <div class="card">${togRow('پایان تایمر','set.notify','حتی وقتی برنامه بسته است')}${togRow('یادآور روزانه','reminder.on',NATIVE?'هر روز سر ساعت مشخص':'فقط در نسخه‌ی نصب‌شده‌ی اندروید دقیق کار می‌کنه')}
    ${S.reminder.on?`<div class="set-row"><div>ساعت یادآور</div><input class="tx" type="time" data-bind="reminder.time" value="${S.reminder.time}" style="width:130px;margin:0"></div>`:''}</div>
   <div class="ssec">${ic('palette',15)}ظاهر</div>
-  <div class="card"><label class="lb">تم رنگی</label><div class="thgrid">${THEMES.map(t=>`<button class="thm ${S.theme===t.id?'on':''}" data-act="theme" data-id="${t.id}"><div class="pv" style="background:${t.c[0]}"><i style="flex:1;background:${t.c[1]}"></i><i style="flex:1.4;background:${t.c[2]}"></i></div>${t.n}</button>`).join('')}</div>
+  <div class="card"><label class="lb">تم رنگی</label><div class="thgrid">${THEMES.filter(t=>!t.lock||rwHas('themes',t.id)).map(t=>`<button class="thm ${S.theme===t.id?'on':''}" data-act="theme" data-id="${t.id}"><div class="pv" style="background:${t.c[0]}"><i style="flex:1;background:${t.c[1]}"></i><i style="flex:1.4;background:${t.c[2]}"></i></div>${t.n}</button>`).join('')}</div><p class="sm muted" style="margin:10px 2px 0">${ic('gift',13)} تم‌های ویژه فقط از جعبه‌ها به دست میان (${fa(S.rw.themes.length)} از ${fa(THEMES.filter(t=>t.lock).length)}).</p>
    <div class="hr"></div><label class="lb">فونت</label><div class="fontl">${FONTS.map(f=>`<button class="fopt ${S.font===f.id?'on':''}" data-act="font" data-id="${f.id}" style="font-family:${f.id==='system-ui'?'system-ui':`'${f.id}',Tahoma`}"><b>درسینو؛ امروز هم یه قدم جلوتر</b><span style="font-family:var(--font)">${f.n}${f.local?' • داخلی':''}</span></button>`).join('')}</div>
    <p class="sm muted" style="margin:10px 2px 0;line-height:1.9">فونت‌های «داخلی» بدون اینترنت هم کار می‌کنن. بقیه از اینترنت بارگذاری می‌شن و آفلاین، فونت سیستم نشون داده می‌شه.</p></div>
   <div class="ssec">${ic('timer',15)}تایمر</div>
@@ -1383,14 +1398,355 @@ function onboard(){
 ACT['ob-goal']=a=>{window.__g=+a.dataset.m;$$('#ob-g .chip').forEach(x=>x.classList.toggle('on',x===a))};
 ACT['ob-go']=()=>{S.name=$('#ob-n').value.trim();S.goal=window.__g;S.onboarded=true;save();renderAll();tour(0)};
 
+/* ---------- rewards: art ---------- */
+let lgN=0;
+const BXP={
+ wood:{b1:'#b97a45',b2:'#6f3f1e',l1:'#cf9159',l2:'#8a4f27',band:'#e0b95e',gem:'#ffe39a',glow:'#ffd98a'},
+ silver:{b1:'#e6edf4',b2:'#7f93a8',l1:'#f3f7fb',l2:'#a3b5c8',band:'#5d7087',gem:'#5cb4ff',glow:'#bfe3ff'},
+ gold:{b1:'#ffe596',b2:'#c0791a',l1:'#fff3c2',l2:'#e0a032',band:'#a8640f',gem:'#ff5470',glow:'#ffe08a'},
+ legend:{b1:'#6a3cc8',b2:'#1d0e47',l1:'#8a58ea',l2:'#2d1768',band:'#ffcb52',gem:'#ffe08a',glow:'#d9b3ff'}
+};
+function boxSvg(t,open){
+  const p=BXP[t]||BXP.wood,id='bx'+(++lgN),lid='M18 60Q18 26 60 26Q102 26 102 60Z';
+  let ex='';
+  if(t==='silver')ex=[[26,66],[94,66],[26,96],[94,96]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="1.8" fill="#fff" opacity=".8"/>`).join('');
+  if(t==='gold')ex=`<path d="M46 28l5-9 5 6 4-8 4 8 5-6 5 9z" fill="${p.band}" stroke="#ffe08a" stroke-width="1"/>`;
+  if(t==='legend')ex=`<path class="lg-tw" fill="#ffe08a" d="M60 70l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>`+[[14,40,0],[106,46,.6],[22,100,1.1],[100,98,.3]].map(q=>lgStar(q[0],q[1],1.5,q[2],'#ffe08a')).join('');
+  return `<svg viewBox="0 0 120 120" class="bxs${open?' open':''}"><defs>
+<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.b1}"/><stop offset="1" stop-color="${p.b2}"/></linearGradient>
+<linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.l1}"/><stop offset="1" stop-color="${p.l2}"/></linearGradient>
+<radialGradient id="${id}g"><stop offset="0" stop-color="${p.glow}" stop-opacity=".95"/><stop offset="1" stop-color="${p.glow}" stop-opacity="0"/></radialGradient>
+<clipPath id="${id}c"><path d="${lid}"/></clipPath></defs>
+<ellipse cx="60" cy="108" rx="40" ry="6" fill="rgba(0,0,0,.28)"/>
+<ellipse class="bx-glow" cx="60" cy="56" rx="54" ry="40" fill="url(#${id}g)"/>
+<g class="bx-body"><rect x="20" y="58" width="80" height="46" rx="7" fill="url(#${id}b)"/>
+<path d="M22 74h76M22 89h76" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>
+<rect x="31" y="58" width="9" height="46" fill="${p.band}" opacity=".9"/><rect x="80" y="58" width="9" height="46" fill="${p.band}" opacity=".9"/>
+<rect x="52" y="62" width="16" height="20" rx="4" fill="${p.band}"/><circle cx="60" cy="70" r="3.4" fill="${p.gem}"/><path d="M60 72v6" stroke="${p.b2}" stroke-width="2" stroke-linecap="round"/></g>
+<g class="bx-lid"><path d="${lid}" fill="url(#${id}l)"/>
+<g clip-path="url(#${id}c)"><rect x="31" y="20" width="9" height="42" fill="${p.band}" opacity=".9"/><rect x="80" y="20" width="9" height="42" fill="${p.band}" opacity=".9"/><path d="M30 36Q60 22 90 36" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none"/></g>
+<rect x="16" y="56" width="88" height="8" rx="3.5" fill="${p.band}"/>${ex}</g></svg>`;
+}
+function lgStar(x,y,s,d,c){return `<path class="lg-tw" style="animation-delay:${d}s;fill:${c}" transform="translate(${x} ${y}) scale(${s})" d="M0-3L.8-.8 3 0 .8.8 0 3-.8.8-3 0-.8-.8z"/>`}
+const LGP={
+ sun:{aura:'#ffd45e',d:'#b3620b',m:'#f0a41c',f:'#ffd96a',h:'#fff3bf',t1:'#5c3317',t2:'#b0723c',acc:'#ffe9a0'},
+ aurora:{aura:'#6fffd2',d:'#2b2f9c',m:'#3fcfbd',f:'#8ffbe1',h:'#e6fff8',t1:'#241a4d',t2:'#7060c4',acc:'#ff9be8'},
+ moon:{aura:'#9fc2ff',d:'#34509f',m:'#7aa0ee',f:'#c6dcff',h:'#ffffff',t1:'#2e3764',t2:'#7381b8',acc:'#ffffff'}
+};
+const LGB=[
+ [[22,44,15],[78,44,15],[36,28,16],[64,28,16],[50,22,17],[30,55,12],[70,55,12],[50,50,16],[15,35,10],[85,35,10]],
+ [[30,40,13],[70,40,13],[42,26,13],[58,26,13],[50,34,15],[24,51,10],[76,51,10],[40,51,12],[60,51,12],[50,15,11]],
+ [[36,33,8],[64,33,8],[50,25,8],[28,46,6],[72,46,6],[44,44,7],[58,44,7],[50,11,6],[20,38,6],[80,38,6],[40,19,6],[60,19,6]]
+];
+function legendTree(kind,o={}){
+  kind=String(kind).replace('leg_','');const P=LGP[kind]||LGP.sun,id='lg'+(++lgN),R=seedRand('legend'+kind);
+  let s=`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="${P.aura}" stop-opacity=".55"/><stop offset=".6" stop-color="${P.aura}" stop-opacity=".14"/><stop offset="1" stop-color="${P.aura}" stop-opacity="0"/></radialGradient>
+<linearGradient id="${id}t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${P.t1}"/><stop offset=".55" stop-color="${P.t2}"/><stop offset="1" stop-color="${P.t1}"/></linearGradient>
+<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${kind==='aurora'?'#44f0cf':P.m}"/><stop offset="1" stop-color="${kind==='aurora'?'#a06bff':P.m}"/></linearGradient>
+<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#44f0cf"/><stop offset=".5" stop-color="#7d8cff"/><stop offset="1" stop-color="#ff9be8"/></linearGradient></defs>`;
+  s+=`<circle class="lg-aura" cx="50" cy="42" r="50" fill="url(#${id}a)"/>`;
+  if(kind==='sun'){let r='';for(let i=0;i<12;i++)r+=`<path d="M50 40L${(47).toFixed(1)} -8L53 -8Z" transform="rotate(${i*30} 50 40)"/>`;s+=`<g class="lg-spin" fill="${P.f}" opacity=".16">${r}</g>`}
+  if(kind==='aurora')s+=[[14,6],[24,4],[33,5]].map((q,i)=>`<path class="lg-wave" style="animation-delay:-${i*1.4}s" d="M-6 ${q[0]}Q22 ${q[0]-12} 50 ${q[0]+2}T106 ${q[0]-2}" fill="none" stroke="url(#${id}r)" stroke-width="${q[1]+2}" stroke-linecap="round" opacity=".42"/>`).join('');
+  if(kind==='moon'){s+=`<path d="M76 6A15 15 0 1 0 91 25A12 12 0 1 1 76 6Z" fill="#f4f8ff"/><circle cx="76" cy="18" r="22" fill="#cfe2ff" opacity=".13"/>`;for(let i=0;i<9;i++)s+=lgStar((6+R()*88).toFixed(1),(4+R()*34).toFixed(1),(.5+R()*.6).toFixed(2),(R()*2).toFixed(1),'#fff')}
+  s+=`<ellipse cx="50" cy="93" rx="36" ry="5" fill="rgba(0,0,0,.18)"/><path d="M12 93Q50 76 88 93Z" fill="${kind==='sun'?'#4d3a22':kind==='aurora'?'#1d1a3f':'#222c52'}"/><path d="M12 93Q50 76 88 93" fill="none" stroke="${P.f}" stroke-opacity=".5" stroke-width="1"/>`;
+  [[20,90],[30,88],[72,88],[82,90]].forEach((q,i)=>{s+=`<path d="M${q[0]} ${q[1]}q-2-5-3-7M${q[0]} ${q[1]}q1-6 3-8" stroke="${P.f}" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".85"/>`});
+  [[22,89,2.2],[78,89,2.6]].forEach((q,i)=>{s+=`<path d="M${q[0]-q[2]} ${q[1]}a${q[2]} ${q[2]} 0 0 1 ${q[2]*2} 0z" fill="${P.acc}"/><rect x="${q[0]-.5}" y="${q[1]}" width="1" height="2.4" fill="${P.t2}"/>`});
+  let g=`<path d="M41 92Q47 88 50 80Q53 88 59 92Q50 86 41 92Z" fill="url(#${id}t)"/><path d="M50 90C46 78 54 70 50 54" fill="none" stroke="url(#${id}t)" stroke-width="8" stroke-linecap="round"/>`;
+  g+=`<path d="M44 91Q34 90 27 94M56 91Q66 90 73 94M46 91Q42 95 36 96M54 91Q58 95 64 96" fill="none" stroke="${P.t1}" stroke-width="2.4" stroke-linecap="round"/>`;
+  g+=`<path d="M50 62Q38 58 27 49M50 60Q62 56 73 47M50 54Q45 44 38 36M50 54Q56 44 63 36" fill="none" stroke="url(#${id}t)" stroke-width="3.2" stroke-linecap="round"/>`;
+  if(kind==='aurora')g+=`<path d="M50 88C47 78 53 70 50 56" fill="none" stroke="#7dffe1" stroke-width="1" opacity=".8" class="lg-tw"/>`;
+  const fills=[P.d,kind==='aurora'?`url(#${id}m)`:P.m,P.f];
+  LGB.forEach((L,li)=>{L.forEach(b=>{g+=`<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="${fills[li]}"${li===2?' opacity=".92"':''}/>`})});
+  for(let i=0;i<46;i++){const b=LGB[1+Math.floor(R()*2)][Math.floor(R()*10)],a=R()*6.283,x=b[0]+Math.cos(a)*b[2]*.95,y=b[1]+Math.sin(a)*b[2]*.9;
+    g+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.4" ry="1.2" transform="rotate(${(a*57.3+90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${i%3?P.h:P.f}" opacity=".85"/>`}
+  [[44,28,5],[58,22,4],[34,40,4],[66,38,4.5]].forEach(b=>{g+=`<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="${P.h}" opacity=".35"/>`});
+  if(kind==='sun'){[[28,52,0],[72,50,.4],[39,62,.8],[61,61,1.2]].forEach(q=>{g+=`<path d="M${q[0]} ${q[1]-4}v6" stroke="${P.t1}" stroke-width=".7"/><g class="lg-tw" style="animation-delay:${q[2]}s"><circle cx="${q[0]}" cy="${q[1]+4.5}" r="4.5" fill="${P.aura}" opacity=".3"/><rect x="${q[0]-2}" y="${q[1]+2}" width="4" height="5.4" rx="1.4" fill="#ffb02e" stroke="${P.t1}" stroke-width=".5"/></g>`})}
+  if(kind==='aurora'){for(let i=0;i<12;i++){const b=LGB[2][Math.floor(R()*12)],a=R()*6.283;g+=`<circle class="lg-tw" style="animation-delay:${(R()*2).toFixed(1)}s" cx="${(b[0]+Math.cos(a)*b[2]*.7).toFixed(1)}" cy="${(b[1]+Math.sin(a)*b[2]*.7).toFixed(1)}" r="1.7" fill="${P.acc}"/>`}}
+  if(kind==='moon'){[[30,52,0],[70,50,.6],[42,60,1.1],[58,59,.3]].forEach(q=>{g+=`<path d="M${q[0]} ${q[1]-3}v5" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/><path class="lg-tw" style="animation-delay:${q[2]}s" fill="#fff2b8" transform="translate(${q[0]} ${q[1]+4.5}) scale(1.5)" d="M0-2.4L.7-.8 2.4-.7 1.1.4 1.5 2 0 1.1-1.5 2-1.1.4-2.4-.7-.7-.8z"/>`})}
+  s+=`<g class="swg"${o.sway?` style="animation-delay:-${((Date.now()/1000)%3.6).toFixed(2)}s"`:''}>${g}</g>`;
+  if(kind==='moon')for(let i=0;i<6;i++)s+=`<circle class="lg-float" style="animation-delay:-${(i*.9).toFixed(1)}s" cx="${(14+R()*72).toFixed(1)}" cy="${(40+R()*40).toFixed(1)}" r="1.1" fill="#fff6b0"/>`;
+  const pc=kind==='sun'?['#ffd45e','#ffe9a0']:kind==='aurora'?['#ff9be8','#8ffbe1']:['#ffffff','#cfe2ff'];
+  for(let i=0;i<7;i++)s+=`<ellipse class="lg-fall" style="animation-delay:-${(i*.8).toFixed(1)}s;animation-duration:${(4.5+R()*2).toFixed(1)}s" cx="${(18+R()*64).toFixed(1)}" cy="${(40+R()*14).toFixed(1)}" rx="1.4" ry=".8" fill="${pc[i%2]}"/>`;
+  [[10,24,2,0],[90,18,2.2,.5],[8,60,1.6,1],[93,56,1.8,1.4],[50,3,2.2,.8],[26,10,1.4,.3],[74,10,1.5,1.1]].forEach(q=>{s+=lgStar(q[0],q[1],q[2],q[3],P.acc)});
+  return `<svg viewBox="0 0 100 100" class="tree lgt lg-${kind}${o.sway?' sw':''}">${s}</svg>`;
+}
+const RWE={
+ ember:`<g fill="#ffb26b">${[[24,50,0],[76,44,.6],[34,24,1.2],[66,22,1.8]].map(q=>`<circle class="lg-rise" style="animation-delay:${q[2]}s" cx="${q[0]}" cy="${q[1]}" r="1.4"/>`).join('')}</g>`,
+ frost:[[16,30,0],[84,26,.5],[12,60,1],[88,58,1.5]].map(q=>`<g class="lg-tw" style="animation-delay:${q[2]}s" stroke="#e8f8ff" stroke-width=".9" stroke-linecap="round"><path d="M${q[0]-3} ${q[1]}h6M${q[0]} ${q[1]-3}v6M${q[0]-2} ${q[1]-2}l4 4M${q[0]+2} ${q[1]-2}l-4 4"/></g>`).join(''),
+ amethyst:`<path d="M14 92l4-12 4 12zM80 92l3-9 4 9zM22 92l3-7 3 7z" fill="#c9a8ff" stroke="#8a5fe0" stroke-width=".6"/>`,
+ ruby:`<g fill="#ff4d6d">${[[34,40],[66,36],[50,28],[42,52],[60,50]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="2.2"/>`).join('')}</g>`,
+ jade:`<path d="M20 90q-2-8 2-14M80 90q2-8-2-14" stroke="#7bf0c0" stroke-width="1.4" fill="none" stroke-linecap="round" class="lg-tw"/>`,
+ midnight:[[18,22,0],[84,30,.7],[30,10,1.2],[72,12,.3]].map(q=>lgStar(q[0],q[1],1.3,q[2],'#cfe0ff')).join('')
+};
+function rareSvg(kind,o={}){
+  const R=RARE[kind]||RARE.gold,id='rr'+(++lgN);
+  let svg=plantOak(1,R[1],{sun:false,bloom:true,sway:o.sway});
+  const epic=RW_TR[kind]==='e';
+  const aura=`<defs><radialGradient id="${id}"><stop offset="0" stop-color="${R[1]}" stop-opacity="${epic?.5:.32}"/><stop offset="1" stop-color="${R[1]}" stop-opacity="0"/></radialGradient></defs><circle class="lg-aura" cx="50" cy="48" r="${epic?48:42}" fill="url(#${id})"/>`;
+  const sp=[[14,28,0],[86,22,.6],[10,58,1.1]].concat(epic?[[90,56,1.5],[50,4,.9]]:[]).map(q=>lgStar(q[0],q[1],1.4,q[2],R[1])).join('');
+  svg=svg.replace(/^(<svg[^>]*>)/,'$1'+aura).replace(/<\/svg>$/,(RWE[kind]||'')+sp+'</svg>');
+  return svg;
+}
+const G0='<ellipse cx="50" cy="92" rx="30" ry="5" fill="rgba(128,128,128,.16)"/>';
+const DECO_SVG={
+ lantern:()=>G0+`<rect x="38" y="84" width="24" height="7" rx="2" fill="#8e969e"/><rect x="45" y="46" width="10" height="38" fill="#a6aeb6"/><rect x="36" y="30" width="28" height="18" rx="2" fill="#7c848c"/><rect x="41" y="34" width="18" height="10" rx="1.5" fill="#ffd66b"/><circle cx="50" cy="39" r="14" fill="#ffd66b" opacity=".22" class="lg-aura"/><path d="M32 30l18-14 18 14z" fill="#656d75"/><circle cx="50" cy="14" r="3" fill="#8e969e"/>`,
+ mushroom:()=>G0+`<rect x="42" y="62" width="10" height="26" rx="4" fill="#f3e7d3"/><path d="M26 64Q26 38 47 38Q68 38 68 64Z" fill="#e0505a"/><circle cx="38" cy="52" r="4" fill="#fff"/><circle cx="54" cy="46" r="3.4" fill="#fff"/><circle cx="58" cy="58" r="2.6" fill="#fff"/><rect x="66" y="76" width="6" height="14" rx="3" fill="#f3e7d3"/><path d="M60 78Q60 66 69 66Q78 66 78 78Z" fill="#f0a54a"/><circle cx="66" cy="73" r="1.6" fill="#fff"/>`,
+ birdhouse:()=>G0+`<rect x="47" y="56" width="6" height="34" fill="#8a6a4a"/><rect x="30" y="34" width="40" height="30" rx="3" fill="#d9a766"/><path d="M24 36L50 14l26 22z" fill="#b5533c"/><circle cx="50" cy="48" r="6" fill="#4b3322"/><rect x="42" y="62" width="16" height="3" fill="#8a6a4a"/><g class="lg-float"><ellipse cx="74" cy="22" rx="5" ry="3.4" fill="#4da3ff"/><circle cx="79" cy="20" r="2.6" fill="#4da3ff"/><path d="M82 20l4 1-4 1z" fill="#ffb02e"/></g>`,
+ bench:()=>G0+`<rect x="20" y="52" width="60" height="7" rx="2" fill="#b8814f"/><rect x="20" y="38" width="60" height="6" rx="2" fill="#a06f40"/><rect x="24" y="44" width="4" height="10" fill="#7a4f2a"/><rect x="72" y="44" width="4" height="10" fill="#7a4f2a"/><rect x="24" y="59" width="5" height="28" fill="#6a4423"/><rect x="71" y="59" width="5" height="28" fill="#6a4423"/><circle cx="84" cy="86" r="3" fill="#f06a8a"/><circle cx="16" cy="88" r="2.6" fill="#ffd66b"/>`,
+ butterflies:()=>G0+`<path d="M30 90v-14M50 90v-20M70 90v-12" stroke="#6fae6a" stroke-width="2"/><circle cx="30" cy="74" r="4" fill="#f06a8a"/><circle cx="50" cy="66" r="4.6" fill="#ffd66b"/><circle cx="70" cy="74" r="4" fill="#a98bff"/><g class="lg-float"><ellipse cx="36" cy="38" rx="9" ry="6" transform="rotate(-24 36 38)" fill="#5cb4ff"/><ellipse cx="46" cy="38" rx="9" ry="6" transform="rotate(24 46 38)" fill="#7dd0ff"/><rect x="40" y="32" width="2" height="14" rx="1" fill="#2c3e50"/></g><g class="lg-float" style="animation-delay:-1.2s"><ellipse cx="66" cy="22" rx="7" ry="4.6" transform="rotate(-24 66 22)" fill="#ff9b5c"/><ellipse cx="74" cy="22" rx="7" ry="4.6" transform="rotate(24 74 22)" fill="#ffc07a"/><rect x="69" y="17" width="2" height="11" rx="1" fill="#2c3e50"/></g>`,
+ fountain:()=>G0+`<ellipse cx="50" cy="84" rx="30" ry="8" fill="#9aa5b1"/><ellipse cx="50" cy="82" rx="26" ry="6" fill="#6ec6f5"/><rect x="46" y="52" width="8" height="30" fill="#b3bcc6"/><ellipse cx="50" cy="52" rx="14" ry="4" fill="#9aa5b1"/><path d="M50 50Q36 30 28 52M50 50Q64 30 72 52M50 50V26" stroke="#8fdcff" stroke-width="2.4" fill="none" stroke-linecap="round" class="lg-tw"/><circle cx="50" cy="24" r="2.4" fill="#bfeaff"/><circle cx="30" cy="58" r="1.8" fill="#bfeaff"/><circle cx="70" cy="58" r="1.8" fill="#bfeaff"/>`,
+ cat:()=>G0+`<path d="M66 86Q86 84 82 62Q80 54 74 58" stroke="#f0a24a" stroke-width="6" fill="none" stroke-linecap="round" class="lg-tail"/><ellipse cx="46" cy="72" rx="20" ry="18" fill="#f0a24a"/><circle cx="46" cy="46" r="15" fill="#f0a24a"/><path d="M32 40l2-16 12 8zM60 40l-2-16-12 8z" fill="#f0a24a"/><path d="M35 34l.8-6 5 3zM57 34l-.8-6-5 3z" fill="#f6b3b3"/><ellipse cx="40" cy="46" rx="2.4" ry="3.2" fill="#2c3e50"/><ellipse cx="52" cy="46" rx="2.4" ry="3.2" fill="#2c3e50"/><circle cx="40.8" cy="44.8" r=".8" fill="#fff"/><circle cx="52.8" cy="44.8" r=".8" fill="#fff"/><path d="M46 51l-2 2h4z" fill="#d9707a"/><path d="M30 50l-8-2M30 53l-8 2M62 50l8-2M62 53l8 2" stroke="#fff" stroke-width=".8"/><path d="M34 62q4 3 8 0M44 58v10M52 58v10" stroke="#d98a30" stroke-width="1.6" fill="none"/><ellipse cx="38" cy="88" rx="7" ry="3.6" fill="#f6b565"/><ellipse cx="54" cy="88" rx="7" ry="3.6" fill="#f6b565"/>`,
+ crystal:()=>G0+`<circle cx="50" cy="60" r="30" fill="#7ff0ff" opacity=".16" class="lg-aura"/><path d="M50 90L36 62 50 18 64 62Z" fill="#6fe3f5"/><path d="M50 90L50 18 64 62Z" fill="#9ff6ff"/><path d="M34 90L22 68 32 44 44 68Z" fill="#c69bff"/><path d="M72 90L62 72 70 52 82 72Z" fill="#ff9be8"/>${lgStar(30,30,1.6,0,'#fff')}${lgStar(76,40,1.4,.8,'#fff')}`,
+ windmill:()=>G0+`<path d="M38 90L44 40H56L62 90Z" fill="#e9d9bd"/><path d="M44 40L50 28 56 40Z" fill="#b5533c"/><rect x="46" y="72" width="8" height="18" rx="4" fill="#7a4f2a"/><rect x="47" y="54" width="6" height="8" rx="1" fill="#5cb4ff"/><g class="lg-spin2"><rect x="48.6" y="4" width="2.8" height="24" fill="#8a6a4a"/><rect x="48.6" y="28" width="2.8" height="24" fill="#8a6a4a" transform="translate(0 0)"/><rect x="26" y="26.6" width="24" height="2.8" fill="#8a6a4a"/><rect x="50" y="26.6" width="24" height="2.8" fill="#8a6a4a"/><path d="M52 6h10v10H52zM52 40h-10v10h10zM28 14v10h10zM72 30v10H62z" fill="#fff" opacity=".9"/></g><circle cx="50" cy="28" r="3.4" fill="#6a4423"/>`,
+ star:()=>G0+`<circle cx="50" cy="62" r="28" fill="#ffd45e" opacity=".2" class="lg-aura"/><path d="M50 36l7 14 15 2-11 11 3 15-14-8-14 8 3-15-11-11 15-2z" fill="#ffd45e" stroke="#ffb02e" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 18Q30 28 40 44" stroke="#ffe9a0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>${lgStar(24,66,1.4,0,'#fff2b8')}${lgStar(78,50,1.8,.7,'#fff2b8')}${lgStar(72,84,1.2,1.2,'#fff2b8')}`,
+ rainbow:()=>G0+`${['#ff6b6b','#ffa94d','#ffe066','#69db7c','#4dabf7','#9775fa'].map((c,i)=>`<path d="M${12+i*4} 84A${38-i*4} ${38-i*4} 0 0 1 ${88-i*4} 84" fill="none" stroke="${c}" stroke-width="4.2"/>`).join('')}<g fill="#fff"><ellipse cx="18" cy="84" rx="12" ry="6"/><ellipse cx="26" cy="80" rx="8" ry="5.4"/><ellipse cx="82" cy="84" rx="12" ry="6"/><ellipse cx="74" cy="80" rx="8" ry="5.4"/></g>${lgStar(50,20,1.6,0,'#fff2b8')}`,
+ chest:()=>G0+`<circle cx="50" cy="60" r="34" fill="#ffd45e" opacity=".22" class="lg-aura"/><rect x="22" y="62" width="56" height="28" rx="5" fill="#8a4f27"/><rect x="22" y="62" width="56" height="7" fill="#d9b25a"/><rect x="31" y="62" width="6" height="28" fill="#d9b25a"/><rect x="63" y="62" width="6" height="28" fill="#d9b25a"/><path d="M22 62Q22 42 36 36L64 36Q78 42 78 62Z" fill="#a8663a" transform="rotate(-18 24 60)"/><path d="M26 62Q40 40 50 56Q60 38 74 62Z" fill="#ffd45e"/><circle cx="38" cy="56" r="4" fill="#ffe08a"/><circle cx="52" cy="52" r="4.4" fill="#ffd45e"/><circle cx="64" cy="57" r="3.8" fill="#ffe08a"/><rect x="46" y="70" width="8" height="10" rx="2" fill="#ffcb52"/>${lgStar(30,38,1.6,0,'#fff')}${lgStar(74,34,1.8,.6,'#fff')}${lgStar(50,24,1.4,1.1,'#fff')}`
+};
+const deSvg=(id,sway)=>`<svg viewBox="0 0 100 100" class="tree deco">${DECO_SVG[id]?DECO_SVG[id]():''}</svg>`;
+
+/* ====================== REWARDS: data + logic ====================== */
+Object.assign(ICO,{
+ coin:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.500"/><path d="M12 9.500v5"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ quote:'<path d="M10 7H6v5h3c0 2-1 3-3 3M18 7h-4v5h3c0 2-1 3-3 3"/>',
+ trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8M10 18h4"/>'
+});
+Object.assign(RARE,{jade:['درخت یشمی','#4fd6a0'],midnight:['درخت نیمه‌شب','#6f86ff'],ember:['درخت آتشین','#ff7a45'],frost:['درخت یخبندان','#9fe3ff'],amethyst:['درخت آمیتیست','#b58cff'],ruby:['درخت یاقوتی','#e5546b'],
+ leg_sun:['درخت هزارنور','#ffd45e'],leg_aurora:['درخت شفق','#6fffd2'],leg_moon:['درخت ماه‌گرفته','#9fc2ff']});
+const RW_R=[['معمولی','#9fb0bf'],['کمیاب','#5cb4ff'],['حماسی','#b685ff'],['افسانه‌ای','#ffcb52']];
+const RW_TR={silver:'r',sakura:'r',jade:'r',midnight:'r',gold:'e',crystal:'e',ember:'e',frost:'e',amethyst:'e',ruby:'e'};
+const RW_TREEL=Object.keys(RW_TR).map(k=>({k,r:RW_TR[k]==='e'?2:1}));
+const RW_LEGL=[{k:'leg_sun',n:'درخت هزارنور',c:'#ffd45e',d:'تاجی از طلای زنده، فانوس‌های آویزان و گلبرگ‌های زرین'},{k:'leg_aurora',n:'درخت شفق',c:'#6fffd2',d:'تاجی از رنگ‌های شفق قطبی با روبان‌های نور'},{k:'leg_moon',n:'درخت ماه‌گرفته',c:'#9fc2ff',d:'زیر نور ماه، با ستاره‌های آویزان و کرم‌های شب‌تاب'}];
+const PITY_MAX=60;
+const BOXES={
+ wood:{n:'جعبه چوبی',c:'#c98b52',w:[72,24,3.6,.4],mins:[0],pp:1,price:90,sub:'یک جایزه'},
+ silver:{n:'جعبه نقره‌ای',c:'#b8c6d4',w:[38,42,16,4],mins:[0],pp:2,price:260,sub:'یک جایزه • شانس بهتر'},
+ gold:{n:'جعبه طلایی',c:'#f3b93f',w:[10,40,38,12],mins:[0,1],pp:4,price:700,sub:'دو جایزه • حداقل یکی کمیاب'},
+ legend:{n:'صندوق افسانه‌ای',c:'#b685ff',w:[0,18,50,32],mins:[2,1,1],pp:3,price:2400,sub:'سه جایزه • حماسی تضمینی'}
+};
+const BOX_ORDER=['wood','silver','gold','legend'];
+const QT=[
+['امروز لازم نیست عالی باشی؛ فقط لازمه شروع کنی.','هر صفحه‌ای که می‌خونی، یه پله از نردبون آینده‌ته.','ذهن تو مثل ماهیچه‌ست؛ با تمرین قوی می‌شه، نه با نگرانی.','یه جلسه‌ی کوتاه، بهتر از هزار نیتِ بلنده.','خسته شدی؟ استراحت کن، تسلیم نشو.','کار امروزت، تشکر فردای توئه.','سخت بودنش یعنی داری رشد می‌کنی.','قدم‌های کوچیک هم تو مسیر درست، به مقصد می‌رسن.','تمرکز یه هدیه‌ست که فقط به خودت می‌دی.','اشتباه یعنی دارم یاد می‌گیرم، نه اینکه نمی‌تونم.','همین که الان نشستی سر درس، نصف راه رو رفتی.','دانه‌ای که امروز بکاری، فصل امتحان میوه می‌ده.','با خودت مهربون باش؛ ولی قولت رو فراموش نکن.','یه نفس عمیق، یه صفحه‌ی دیگه.','پیشرفت یعنی دیروزت رو یه ذره جا بذاری.','برنامه‌ریزی کن، بعد به برنامه اعتماد کن.','هیچ‌کس یک‌شبه استاد نشده؛ همه یه روزی اول راه بودن.','مغزت وقتی استراحت می‌کنه هم داره یاد می‌گیره.','سؤال‌های سخت، مغز رو جوون نگه می‌دارن.','اگه نمی‌دونی از کجا شروع کنی، از ساده‌ترین بخش شروع کن.','تکرار، پنهان‌ترین رازِ یادگیریه.','کمی بیشتر از دیروز؛ همین کافیه.','لبخند بزن؛ داری یه آدم قوی‌تر می‌سازی.','امروز رو به فردا نسپار؛ فردا خودش کار خودش رو داره.'],
+['کوه رو با یه قدم شروع می‌کنن، نه با نگاه کردن بهش.','صبر، آروم‌ترین شکلِ قدرته.','چراغِ علم رو روشن کن؛ تاریکی خودش کنار می‌ره.','آدم‌های بزرگ هم روزهایی نخواستن؛ ولی رفتن.','جلسه‌ی امروزت رو به خودِ ده سال بعدت هدیه بده.','استعداد دروازه‌ست؛ تلاش، راهه.','سکوتِ یه اتاقِ درس، پر از صدای آینده‌ست.','هر «نمی‌تونم» رو با «هنوز» عوض کن.','تو برای رکورد دیگران نمی‌خونی؛ برای نسخه‌ی بهتر خودت می‌خونی.','وقتی کار سخت می‌شه، یعنی از جای قبلی‌ت رد شدی.','آرامش همون‌جاست که سه دقیقه‌ی اول رو تحمل کنی.','کتاب‌ها دری‌ان که فقط با خوندن باز می‌شن.','با هر مرور، ریشه‌های دانستنت عمیق‌تر می‌شه.','سخت‌ترین قدم، پا گذاشتن به اتاقِ درسه؛ بعدش راه خودش باز می‌شه.','ستاره‌ها رو با بلند پرواز کردن نمی‌گیرن؛ با ادامه دادن می‌گیرن.','زمان نمی‌ایسته؛ ولی تو می‌تونی بهترین استفاده رو ازش بکنی.','هر شکستی یه نقشه‌ی دقیق‌تره برای دفعه‌ی بعد.','امروز یه قطره‌ای؛ ولی دریاها همین‌جوری ساخته شدن.','ذهنی که کشیده شد، دیگه به اندازه‌ی قبل برنمی‌گرده.','یادگیری یعنی تو رودخونه شنا کنی، نه اینکه کنارش وایستی.'],
+['آینده‌ات رو همین ساعتی می‌سازی که الان داری می‌گذرونی.','کسی که هر روز یه کم می‌خونه، یه روز از همه جلوتره.','مرز میون «می‌خوام» و «می‌شم»، یه عادته به اسم پایداری.','فقط باید تا آخرین صفحه‌ی همین جلسه دووم بیاری؛ بعدش دوباره از نو.','ذهنِ آروم، بهترین کتابِ درسیه که داری.','اگه راهی که می‌ری سخته، مطمئن باش به جای بلندی می‌ره.','اراده یعنی وقتی هیچ‌کس نگاه نمی‌کنه هم بخونی.','یادگیری تنها سرمایه‌ایه که با خرج کردن بیشتر می‌شه.','ترس رو بذار کنار میز؛ مدادت رو بردار.','کسی که پشت میز کار می‌کنه، داره به آینده نامه می‌نویسه.','قهرمان‌ها اونایی نیستن که نمی‌افتن؛ اونایی‌ان که پا می‌شن.','هر دقیقه‌ای که با تمرکز می‌خونی، یه خشت از قلعه‌ی آینده‌ته.','موفقیت یه روز بزرگ نیست؛ هزار روزِ معمولیِ پشت سر هم‌ه.','بلند شو، آب بخور، شروع کن. بقیه‌اش خودش میاد.'],
+['ستاره‌ای که امشب می‌بینی، میلیون‌ها سال راه اومده تا برسه؛ تو هم می‌رسی، فقط ادامه بده.','تو درخت افسانه‌ای خودتی؛ هر روزِ تلاش، یه حلقه به تنه‌ات اضافه می‌کنه.','روزی به این ساعت‌ها نگاه می‌کنی و می‌گی: همین‌جا بود که همه‌چیز شروع شد.','دنیا به کسی تعظیم می‌کنه که حتی وقتی خسته‌ست، یه صفحه‌ی دیگه می‌خونه.','تو ذره‌ای از نور داری که فقط با کار کردن روشن می‌شه؛ امروز روشنش کن.','افسانه‌ها از همین جلسه‌های کوچیکِ بدون تماشاچی ساخته می‌شن.']
+];
+const QL=[];QT.forEach((a,ri)=>a.forEach((t,i)=>QL.push({id:'q'+ri+'_'+i,r:ri,t})));
+const DECL=[{id:'lantern',n:'فانوس سنگی',r:0},{id:'mushroom',n:'قارچ جادویی',r:0},{id:'birdhouse',n:'لانه‌ی پرنده',r:0},{id:'bench',n:'نیمکت باغ',r:1},{id:'butterflies',n:'باغ پروانه‌ها',r:1},{id:'fountain',n:'چشمه‌ی کوچک',r:1},{id:'cat',n:'گربه‌ی باغ',r:2},{id:'crystal',n:'کریستال شب‌تاب',r:2},{id:'windmill',n:'آسیاب بادی',r:2},{id:'star',n:'ستاره‌ی افتاده',r:2},{id:'rainbow',n:'رنگین‌کمان',r:3},{id:'chest',n:'گنج طلایی',r:3}];
+const THL=[{id:'ruby',n:'یاقوت',r:2},{id:'aurora',n:'شفق قطبی',r:2},{id:'goldnight',n:'نیمه‌شب طلایی',r:3}];
+const TTL=[['تازه‌جوان',0],['کنجکاوِ باغ',0],['سحرخیزِ نو',0],['دوستدارِ کتاب',0],['شکارچی ساعت',1],['نگهبانِ شعله',1],['ستاره‌ی تمرکز',1],['باغبانِ پیگیر',1],['ذهنِ پولادین',2],['مسافرِ ماراتن',2],['پادشاهِ مرور',2],['استادِ آرامش',2],['افسانه‌ی درسینو',3],['فرمانروای جنگل',3]].map((x,i)=>({id:'t'+i,n:x[0],r:x[1]}));
+const RW_G=[{coins:28,xp:12,quote:26,deco:8,title:8,boost:6,box:12},{coins:20,xp:10,quote:22,tree:14,deco:10,title:8,shield:6,box:10},{coins:14,xp:8,quote:20,tree:18,deco:12,theme:10,title:8,shield:4,box:6},{legtree:42,quote:22,theme:14,deco:8,title:10,coins:4}];
+const RW_RNG=[[22,45],[60,120],[150,300],[500,800]],RW_XP=[[10,25],[30,60],[80,150],[250,400]];
+const rwHas=(k,id)=>(S.rw[k]||[]).some(x=>(x&&x.id!==undefined?x.id:x)===id);
+const rwBoxCount=()=>BOX_ORDER.reduce((n,t)=>n+(S.rw.box[t]||0),0);
+const rwInt=([a,b])=>a+Math.floor(Math.random()*(b-a+1));
+const rwTitleName=()=>{const t=TTL.find(x=>x.id===S.rw.title);return t&&rwHas('titles',t.id)?t.n:''};
+let rwPend=[];
+function rwOpts(g,ri){
+  switch(g){
+    case 'coins':return[{k:'coins',n:rwInt(RW_RNG[ri])}];
+    case 'xp':return[{k:'xp',n:rwInt(RW_XP[ri])}];
+    case 'quote':return QL.filter(q=>q.r===ri&&!rwHas('quotes',q.id)).map(q=>({k:'quote',q}));
+    case 'tree':return RW_TREEL.filter(t=>t.r===ri).map(t=>({k:'tree',kind:t.k}));
+    case 'legtree':return RW_LEGL.map(t=>({k:'tree',kind:t.k,leg:1}));
+    case 'deco':return DECL.filter(d=>d.r===ri&&!rwHas('decos',d.id)).map(d=>({k:'deco',d}));
+    case 'theme':return THL.filter(t=>t.r===ri&&!rwHas('themes',t.id)).map(t=>({k:'theme',t}));
+    case 'title':return TTL.filter(t=>t.r===ri&&!rwHas('titles',t.id)).map(t=>({k:'title',t}));
+    case 'boost':return[{k:'boost',n:ri===0?1:3}];
+    case 'shield':return[{k:'shield'}];
+    case 'box':return[{k:'box',t:['wood','wood','silver','gold'][ri],n:ri===1?2:1}];
+  }return[]}
+function rwRarity(bt,min,force){
+  if(force)return 3;
+  const w=BOXES[bt].w.map((x,i)=>i<min?0:x),T=w.reduce((a,b)=>a+b,0);let r=Math.random()*T;
+  for(let i=0;i<4;i++){if(r<w[i])return i;r-=w[i]}return Math.max(min,0)}
+function rwDrop(ri){
+  const av=[];for(const[g,w]of Object.entries(RW_G[ri])){const o=rwOpts(g,ri);if(o.length)av.push([w,o])}
+  let T=av.reduce((a,b)=>a+b[0],0),r=Math.random()*T,sel=av[0];
+  for(const a of av){if(r<a[0]){sel=a;break}r-=a[0]}
+  const it=sel[1][Math.floor(Math.random()*sel[1].length)];
+  return rwApply(it,ri)}
+function rwApply(it,ri){
+  const rw=S.rw,now=Date.now(),res={r:ri,k:it.k};
+  if(it.k==='coins'){rw.coins+=it.n;res.n=it.n}
+  else if(it.k==='xp'){S.xp=(S.xp||0)+it.n;res.n=it.n}
+  else if(it.k==='quote'){rw.quotes.push(it.q.id);res.q=it.q}
+  else if(it.k==='tree'){const R=RARE[it.kind];S.rare.push({id:now+Math.random(),ts:now,kind:it.kind,name:R[0]});res.kind=it.kind;res.name=R[0];res.leg=!!it.leg}
+  else if(it.k==='deco'){rw.decos.push({id:it.d.id,ts:now});res.d=it.d}
+  else if(it.k==='theme'){rw.themes.push(it.t.id);res.t=it.t}
+  else if(it.k==='title'){rw.titles.push(it.t.id);res.t=it.t}
+  else if(it.k==='boost'){rw.boost+=it.n;res.n=it.n}
+  else if(it.k==='shield'){rw.shield++}
+  else if(it.k==='box'){rw.box[it.t]+=it.n;res.t=it.t;res.n=it.n}
+  return res}
+function rwGive(t,n,why){S.rw.box[t]=(S.rw.box[t]||0)+n;rwPend.push({box:t,n,why})}
+function rwOpen(bt){
+  const rw=S.rw;if(!(rw.box[bt]>0))return;
+  const B=BOXES[bt];rw.box[bt]--;rw.opened++;
+  const res=B.mins.map((m,i)=>rwDrop(rwRarity(bt,m,i===0&&rw.pity>=PITY_MAX)));
+  if(res.some(x=>x.r===3))rw.pity=0;else rw.pity+=B.pp;
+  rw.hist.unshift({ts:Date.now(),bt,items:res.map(x=>({r:x.r,n:rwName(x)}))});rw.hist=rw.hist.slice(0,24);
+  rwCheckAch();save();rwShow(bt,res)}
+const rwOpenBest=()=>{const t=[...BOX_ORDER].reverse().find(x=>S.rw.box[x]>0);if(t)rwOpen(t)};
+function rwName(r){
+  if(r.k==='coins')return fa(r.n)+' سکه';if(r.k==='xp')return fa(r.n)+' امتیاز';if(r.k==='quote')return 'جمله‌ی طلایی';
+  if(r.k==='tree')return r.name;if(r.k==='deco')return r.d.n;if(r.k==='theme')return 'تم '+r.t.n;if(r.k==='title')return 'عنوان «'+r.t.n+'»';
+  if(r.k==='boost')return 'تقویت سکه';if(r.k==='shield')return 'سپر پیوستگی';if(r.k==='box')return (r.n>1?fa(r.n)+' ':'')+BOXES[r.t].n;return ''}
+function rwCheckAch(){ACH.forEach(x=>{if(!S.ach[x.id]&&x.f(agg())){S.ach[x.id]=Date.now();toastQ(`${ic(x.i,18)} دستاورد جدید: ${x.t}`)}})}
+/* streak shield */
+function rwShieldCheck(){
+  const rw=S.rw;if(!rw.shield)return;const by={};S.logs.forEach(l=>{by[dayIdx(l.ts)]=1});const ok=d=>by[d]||rw.sd[d],t=dayIdx(Date.now());
+  if(ok(t-1)||!ok(t-2)||!ok(t-3))return;
+  rw.sd[t-1]=1;rw.shield--;save();setTimeout(()=>toast(`${ic('shield',18)} سپر پیوستگی استفاده شد؛ رشته‌ی روزهات نشکست`),1200)}
+/* earning */
+function rwAfterLog(rec,prevToday,lvl,newAch){
+  const rw=S.rw,man=rec.kind==='manual',min=rec.sec/60,dk=todayKey(),d=rw.day[dk]=rw.day[dk]||{};
+  let c=Math.floor(min/4);if(man)c=Math.floor(c/2);if(rec.mood>=4)c+=2;let dbl=false;
+  if(c>0&&rw.boost>0&&!man){c*=2;rw.boost--;dbl=true}
+  if(c>0){rw.coins+=c;rwPend.push({m:`${ic('coin',18)} +${fa(c)} سکه${dbl?' (تقویت ×۲)':''}`})}
+  if(!man&&min>=15){
+    let t=null;const rk=x=>BOX_ORDER.indexOf(x),best=x=>{if(!t||rk(x)>rk(t))t=x};
+    if(!d.first){d.first=1;best('wood')}
+    const r=Math.random(),pk=min>=90?'silver':min>=45?(r<.25?'silver':r<.9?'wood':null):min>=25?(r<.65?'wood':null):(r<.4?'wood':null);
+    if(pk)best(pk);
+    if(t)rwGive(t,1,'جلسه')}
+  if(prevToday<S.goal*60&&A.todaySec>=S.goal*60&&!d.goal){d.goal=1;rw.coins+=20;rwGive('silver',1,'هدف روزانه')}
+  const run=A.today-A.streak+1;[[3,'wood'],[7,'silver'],[14,'gold'],[21,'gold'],[30,'legend'],[50,'legend'],[100,'legend']].forEach(([n,t])=>{const k=n+'@'+run;if(A.streak>=n&&!rw.sm[k]){rw.sm[k]=1;rwGive(t,1,'پیوستگی '+n+' روزه')}});
+  if(lvl)rwGive(lvl<=3?'wood':lvl<=6?'silver':'gold',1,'سطح تازه');
+  (newAch||[]).forEach(()=>rwGive('silver',1,'دستاورد'));
+}
+function rwOnMission(pk,m){const rw=S.rw;rw.coins+=Math.max(3,Math.round(m.xp/3));rwGive(pk==='L'?(m.rare?'gold':'silver'):pk[0]==='w'?'silver':'wood',1,'ماموریت')}
+function rwOnBonus(){rwGive('gold',1,'جایزه‌ی ویژه')}
+function rwOnReview(n){const rw=S.rw;rw.coins+=Math.floor(n/5);rwPend.push({m:`${ic('coin',18)} +${fa(Math.floor(n/5))} سکه از مرور`});if(n>=10&&Math.random()<.4)rwGive('wood',1,'مرور')}
+function rwOnTest(){S.rw.coins+=5;if(Math.random()<.5)rwGive('wood',1,'آزمون')}
+function rwTake(){
+  const out=[];let nb=0;rwPend.forEach(p=>{if(p.box)nb+=p.n;else out.push(p.m)});rwPend=[];
+  if(nb)out.unshift({m:`${ic('gift',18)} ${fa(nb)} جعبه‌ی جدید گرفتی`,act:'باز کن',fn:rwOpenBest});
+  return out}
+function rwFlush(){rwTake().forEach(toastQ);save()}
+function rwWelcome(){const rw=S.rw;if(rw.welcomed)return;rw.welcomed=true;rw.coins+=60;rw.box.wood+=2;save();setTimeout(()=>{toast(`${ic('gift',18)} هدیه‌ی خوش‌آمد: ۲ جعبه و ۶۰ سکه`,'باز کن',rwOpenBest);renderAll()},1600)}
+function rwChips(){const n=rwBoxCount();return `<button class="c2" data-act="goto" data-v="prog" data-t="rewards" style="cursor:pointer">${ic('coin',16)}<b>${fa(S.rw.coins)}</b></button>`+(n?`<button class="c2" data-act="goto" data-v="prog" data-t="rewards" style="cursor:pointer;border-color:var(--a)">${ic('gift',16)}<b>${fa(n)}</b> جعبه</button>`:'')}
+function rwMerge(a,b){
+  a=a||{};b=b||{};const o=JSON.parse(JSON.stringify(a));if(!b||typeof b!=='object')return o;
+  ['quotes','themes','titles'].forEach(k=>{o[k]=[...new Set([...(o[k]||[]),...(b[k]||[])])]});
+  const dm=new Map((o.decos||[]).map(x=>[x.id,x]));(b.decos||[]).forEach(x=>{if(!dm.has(x.id))dm.set(x.id,x)});o.decos=[...dm.values()];
+  o.box=o.box||{};BOX_ORDER.forEach(t=>{o.box[t]=Math.max(+o.box[t]||0,+(b.box||{})[t]||0)});
+  ['coins','pity','opened','boost','shield'].forEach(k=>{o[k]=Math.max(+o[k]||0,+b[k]||0)});
+  ['sd','sm','day'].forEach(k=>{o[k]=Object.assign({},b[k]||{},o[k]||{})});o.welcomed=o.welcomed||b.welcomed;if(!o.title&&b.title)o.title=b.title;return o}
+
+/* ====================== REWARDS: UI ====================== */
+let rwTab='boxes',rwBusy=false,rwRes=[],rwIdx=0,rwBt='wood';
+const rwOwnTree=k=>S.rare.filter(x=>x.kind===k).length;
+function rwQuoteHtml(q,lg){return `<div class="gq ${q.r>=3?'l':''}"><svg class="corner c1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 21V9a6 6 0 0 1 6-6h12"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/></svg><svg class="corner c2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 21V9a6 6 0 0 1 6-6h12"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/></svg><svg class="corner c3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 21V9a6 6 0 0 1 6-6h12"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/></svg><svg class="corner c4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 21V9a6 6 0 0 1 6-6h12"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/></svg><span class="qm">“</span><div class="qt">${esc(q.t)}</div><div class="qs">✦ جمله‌ی طلایی • ${RW_R[q.r][0]} ✦</div></div>`}
+function rwDisp(r){
+  const sz=(s,c)=>`<div class="art ${c||''}">${s}</div>`;
+  if(r.k==='quote')return{html:rwQuoteHtml(r.q),title:'',sub:'به کتابخانه‌ی جمله‌هات اضافه شد'};
+  if(r.k==='tree')return{html:sz(r.leg?legendTree(r.kind,{sway:true}):rareSvg(r.kind,{sway:true})),title:r.name,sub:r.leg?'درخت افسانه‌ای • به باغت اضافه شد':'درخت ویژه • به باغت اضافه شد'};
+  if(r.k==='deco')return{html:sz(deSvg(r.d.id)),title:r.d.n,sub:'تزئین تازه برای باغت'};
+  if(r.k==='theme'){const T=THEMES.find(x=>x.id===r.t.id);return{html:`<div class="themeprev">${T.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`,title:'تم '+r.t.n,sub:'از تنظیمات یا همین‌جا فعالش کن'}}
+  if(r.k==='title')return{html:`<div class="rbig" style="font-size:34px;padding:34px 0">${esc(r.t.n)}</div>`,title:'عنوان تازه',sub:'کنار اسمت توی صفحه‌ی اول نشون داده می‌شه'};
+  if(r.k==='coins')return{html:`<div class="rbig">+${fa(r.n)}</div>`,title:'سکه',sub:'برای خرید جعبه از فروشگاه'};
+  if(r.k==='xp')return{html:`<div class="rbig">+${fa(r.n)}</div>`,title:'امتیاز',sub:'به سطح تو اضافه شد'};
+  if(r.k==='boost')return{html:sz(`<svg viewBox="0 0 24 24" fill="none" stroke="#ffcb52" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;padding:24px">${ICO.bolt}</svg>`,'sm'),title:'تقویت سکه ×۲',sub:`برای ${fa(r.n)} جلسه‌ی بعدی سکه دو برابر می‌شه`};
+  if(r.k==='shield')return{html:sz(`<svg viewBox="0 0 24 24" fill="none" stroke="#5cb4ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;padding:24px">${ICO.shield}</svg>`,'sm'),title:'سپر پیوستگی',sub:'یک روز نخوندن، رشته‌ی روزهات رو نمی‌شکنه'};
+  if(r.k==='box')return{html:sz(boxSvg(r.t),'sm'),title:(r.n>1?fa(r.n)+' ':'')+BOXES[r.t].n,sub:'یه جعبه‌ی دیگه توی انبارته'};
+  return{html:'',title:'',sub:''}}
+function rwEl(){let e=$('#rwo');if(!e){e=document.createElement('div');e.id='rwo';e.setAttribute('aria-hidden','true');document.body.appendChild(e)}return e}
+function rwChime(ri){if(!S.set.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const ns=[[523,659],[523,659,784],[523,659,784,1046],[523,659,784,1046,1318,1568]][ri||0];
+  ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.1;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.start(t);o.stop(t+.5)})}catch(e){}}
+function rwSparks(n){const e=$('#rwo');if(!e)return;for(let i=0;i<n;i++){const s=document.createElement('i');s.className='spark';const a=Math.random()*6.283,d=80+Math.random()*(Math.min(innerWidth,innerHeight)*.5);s.style.left='50%';s.style.top='44%';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');s.style.animationDelay=Math.random()*.2+'s';e.appendChild(s);setTimeout(()=>s.remove(),1700)}}
+function rwShow(bt,res){
+  const e=rwEl();rwBusy=true;rwRes=res;rwIdx=0;rwBt=bt;e.style.setProperty('--rc',BOXES[bt].c);e.classList.remove('rev');
+  e.innerHTML=`<button class="rx" data-act="rw-close" aria-label="بستن">${ic('x',20)}</button><div class="rays"></div><div class="rname">${BOXES[bt].n}</div><div class="bxbig" id="rw-bx">${boxSvg(bt)}</div><div class="rhint" id="rw-hint">روی جعبه بزن تا باز بشه</div>`;
+  e.classList.add('on');e.setAttribute('aria-hidden','false');document.body.classList.add('noscroll');
+  $('#rw-bx').onclick=rwBurst}
+function rwBurst(){
+  const bx=$('#rw-bx');if(!bx||bx.dataset.d)return;bx.dataset.d=1;$('#rw-hint').style.visibility='hidden';bx.classList.add('shake');
+  if(S.set.vibrate&&navigator.vibrate)navigator.vibrate([40,60,40,60,90]);
+  setTimeout(()=>{const sv=bx.querySelector('svg');if(sv)sv.classList.add('open');rwSparks(18)},780);
+  setTimeout(()=>rwReveal(0),1300)}
+function rwReveal(i){
+  const e=$('#rwo');if(!e)return;const r=rwRes[i],bt=rwBt,last=i===rwRes.length-1,more=S.rw.box[bt]||0,col=RW_R[r.r][1],D=rwDisp(r);
+  e.style.setProperty('--rc',col);e.classList.add('rev');rwIdx=i;
+  let act='';
+  if(r.k==='theme')act=`<button class="btn" data-act="rw-theme" data-id="${r.t.id}">فعال کن</button>`;
+  else if(r.k==='title')act=`<button class="btn" data-act="rw-title" data-id="${r.t.id}">استفاده کن</button>`;
+  else if(r.k==='tree'||r.k==='deco')act=`<button class="btn" data-act="rw-garden">ببین توی باغ</button>`;
+  let btns;
+  if(!last)btns=`<button class="btn" data-act="rw-next">بعدی</button>`;
+  else btns=`<button class="btn ghost" data-act="rw-close">بستن</button>`+(act||(more?`<button class="btn" data-act="rw-again" data-t="${bt}">یکی دیگه (${fa(more)})</button>`:''));
+  const dots=rwRes.length>1?`<div class="rdots">${rwRes.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>`:'';
+  e.innerHTML=`<button class="rx" data-act="rw-close" aria-label="بستن">${ic('x',20)}</button>${dots}<div class="rays"></div><div class="rcard"><span class="rbadge">${RW_R[r.r][0]}</span>${D.html}${D.title?`<h2>${esc(D.title)}</h2>`:''}<p>${D.sub}</p></div><div class="rbtns">${btns}</div>`;
+  rwSparks(8+r.r*14);rwChime(r.r);if(r.r>=2)confetti();if(S.set.vibrate&&navigator.vibrate)navigator.vibrate(r.r>=3?[60,40,60,40,160]:30)}
+function rwClose(){const e=$('#rwo');if(e){e.classList.remove('on','rev');e.setAttribute('aria-hidden','true');e.innerHTML=''}document.body.classList.remove('noscroll');rwBusy=false;renderAll()}
+ACT['rw-open']=a=>{if(!rwBusy)rwOpen(a.dataset.t)};
+ACT['rw-close']=rwClose;
+ACT['rw-next']=()=>rwReveal(rwIdx+1);
+ACT['rw-again']=a=>{const t=a.dataset.t;rwClose();setTimeout(()=>rwOpen(t),150)};
+ACT['rw-garden']=()=>{rwClose();progTab='garden';go('prog')};
+ACT['rw-theme']=a=>{S.theme=a.dataset.id;save();applyTheme();toast(`${ic('check',18)} تم فعال شد`)};
+ACT['rw-title']=a=>{S.rw.title=a.dataset.id;save();renderHome();toast(`${ic('check',18)} عنوان فعال شد`)};
+ACT['rw-tab']=a=>{rwTab=a.dataset.k;renderProg()};
+ACT['rw-equip-title']=a=>{S.rw.title=S.rw.title===a.dataset.id?'':a.dataset.id;save();renderAll()};
+ACT['rw-buy']=a=>{
+  const id=a.dataset.id,rw=S.rw,pr=id==='shield'?300:id==='boost'?150:BOXES[id].price;
+  if(rw.coins<pr){toast('سکه‌ات کافی نیست');return}
+  rw.coins-=pr;if(id==='shield'){rw.shield++;toast(`${ic('shield',18)} سپر پیوستگی خریده شد`)}else if(id==='boost'){rw.boost+=3;toast(`${ic('bolt',18)} سکه‌ی ۳ جلسه‌ی بعدی ×۲ می‌شه`)}else{rw.box[id]++;toast(`${ic('gift',18)} ${BOXES[id].n} خریده شد`,'باز کن',()=>rwOpen(id))}
+  save();renderAll()};
+ACT['rw-view']=a=>{
+  const g=a.dataset.g,id=a.dataset.id;let h='';
+  if(g==='tree'){const own=rwOwnTree(id),R=RARE[id],leg=id.startsWith('leg_'),L=RW_LEGL.find(x=>x.k===id),ri=leg?3:RW_TR[id]==='e'?2:1;
+    h=`<div class="bigplant" style="width:200px;height:200px;${own?'':'filter:brightness(0) opacity(.3)'}">${leg?legendTree(id,{sway:true}):rareSvg(id,{sway:true})}</div><h2>${own?R[0]:'؟؟؟'}</h2><p class="s"><span class="rtag" style="--rc:${RW_R[ri][1]}">${RW_R[ri][0]}</span><br>${own?(L?L.d:'درخت ویژه‌ی باغ تو')+(own>1?` • ${fa(own)} عدد داری`:''):(leg?'فقط از جعبه‌ها به دست میاد؛ هر چه جعبه‌ی بهتر، شانس بیشتر.':'از جعبه‌ها یا ماموریت‌های بلندمدت به دست میاد.')}</p>`}
+  else if(g==='deco'){const d=DECL.find(x=>x.id===id),own=rwHas('decos',id);h=`<div class="bigplant" style="width:170px;height:170px;${own?'':'filter:brightness(0) opacity(.3)'}">${deSvg(id)}</div><h2>${own?d.n:'؟؟؟'}</h2><p class="s"><span class="rtag" style="--rc:${RW_R[d.r][1]}">${RW_R[d.r][0]}</span><br>${own?'یکی از تزئینات باغ تو':'فقط از جعبه‌ها به دست میاد'}</p>`}
+  else if(g==='quote'){const q=QL.find(x=>x.id===id);h=`<div style="margin:6px 0 16px">${rwQuoteHtml(q)}</div>`}
+  sheet(h+`<button class="btn ghost" data-act="sheet-close">بستن</button>`)};
+function rwHistHtml(){const h=S.rw.hist.slice(0,6);if(!h.length)return '';return `<div class="card"><h3>آخرین جایزه‌ها</h3>${h.map(x=>x.items.map(i=>`<div class="hrow"><i class="rd" style="background:${RW_R[i.r][1]}"></i><b style="font-weight:600">${esc(i.n)}</b><span>${BOXES[x.bt].n}</span></div>`).join('')).join('')}</div>`}
+function rewardsHtml(){
+  const rw=S.rw,tabs=seg([['boxes','جعبه‌ها'],['coll','کلکسیون'],['shop','فروشگاه']],rwTab,'rw-tab');
+  const wallet=`<div class="card"><div class="wal"><div class="gold"><small>${ic('coin',14)}سکه</small><b>${fa(rw.coins)}</b></div><div><small>${ic('gift',14)}جعبه‌ها</small><b>${fa(rwBoxCount())}</b></div><div><small>${ic('layers',14)}باز شده</small><b>${fa(rw.opened)}</b></div></div>
+   <div class="pity"><div class="r1"><span>تضمین درخت افسانه‌ای</span><span>${fa(Math.min(rw.pity,PITY_MAX))} / ${fa(PITY_MAX)}</span></div><div class="pbar"><i style="width:${Math.min(100,rw.pity/PITY_MAX*100)}%"></i></div></div>
+   ${(rw.boost||rw.shield)?`<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">${rw.boost?`<span class="chip on">${ic('bolt',14)} سکه ×۲ برای ${fa(rw.boost)} جلسه</span>`:''}${rw.shield?`<span class="chip on">${ic('shield',14)} ${fa(rw.shield)} سپر پیوستگی</span>`:''}</div>`:''}</div>`;
+  let body='';
+  if(rwTab==='boxes'){
+    body=`<div class="bxg" style="margin-bottom:12px">${BOX_ORDER.map(t=>{const B=BOXES[t],n=rw.box[t]||0;return `<div class="bxc ${n?'has':'zero'}" style="--bc:${B.c}"><span class="cnt">${fa(n)}</span><div class="art">${boxSvg(t)}</div><b>${B.n}</b><small>${B.sub}</small><button class="btn ${n?'':'ghost'}" data-act="rw-open" data-t="${t}" ${n?'':'disabled style="opacity:.5"'}>باز کن</button></div>`}).join('')}</div>
+    ${rwHistHtml()}
+    <div class="card"><h3>چطور جعبه بگیرم؟</h3><div class="how">
+     <div>${ic('timer',17)}<span>هر جلسه‌ی تمرکز ۱۵ دقیقه به بالا شانس جعبه داره؛ اولین جلسه‌ی هر روز تضمینیه.</span></div>
+     <div>${ic('target',17)}<span>رسیدن به هدف روزانه: جعبه‌ی نقره‌ای.</span></div>
+     <div>${ic('flame',17)}<span>پیوستگی ۳، ۷، ۱۴ و ۳۰ روزه جعبه‌های بهتر می‌ده.</span></div>
+     <div>${ic('gift',17)}<span>جایزه‌ی ماموریت‌ها، ارتقای سطح و دستاوردهای تازه.</span></div>
+     <div>${ic('cards',17)}<span>مرور فلش‌کارت و ثبت آزمون هم شانس جعبه دارن.</span></div>
+     <div>${ic('coin',17)}<span>سکه‌هات رو توی فروشگاه خرج کن.</span></div></div></div>`}
+  else if(rwTab==='coll'){
+    const qn=rw.quotes.length,tn=RW_TREEL.filter(t=>rwOwnTree(t.k)).length,dn=rw.decos.length,hn=rw.themes.length+rw.titles.length;
+    const legs=RW_LEGL.map(L=>{const n=rwOwnTree(L.k);return `<button class="legc ${n?'':'lk'}" style="--lc:${L.c}" data-act="rw-view" data-g="tree" data-id="${L.k}"><div class="art">${legendTree(L.k,{sway:!!n})}</div><div><span class="rtag" style="--rc:#ffcb52">افسانه‌ای</span><b>${n?L.n:'درخت افسانه‌ای قفل'}</b><small>${n?L.d+(n>1?` • ${fa(n)} عدد`:''):'فقط از جعبه‌ها به دست میاد'}</small></div></button>`}).join('');
+    const trees=RW_TREEL.map(t=>{const n=rwOwnTree(t.k);return `<button class="cc ${n?'':'lk'}" data-act="rw-view" data-g="tree" data-id="${t.k}">${n>1?`<span class="x2">×${fa(n)}</span>`:''}<div class="art">${rareSvg(t.k)}</div><b>${n?RARE[t.k][0]:'؟؟؟'}</b><small style="color:${RW_R[t.r][1]}">${RW_R[t.r][0]}</small></button>`}).join('');
+    const decos=DECL.map(d=>{const n=rwHas('decos',d.id);return `<button class="cc ${n?'':'lk'}" data-act="rw-view" data-g="deco" data-id="${d.id}"><div class="art">${deSvg(d.id)}</div><b>${n?d.n:'؟؟؟'}</b><small style="color:${RW_R[d.r][1]}">${RW_R[d.r][0]}</small></button>`}).join('');
+    const qs=QL.filter(q=>rwHas('quotes',q.id)).sort((a,b)=>b.r-a.r);
+    const ths=THL.map(t=>{const n=rwHas('themes',t.id),T=THEMES.find(x=>x.id===t.id);return `<button class="cc ${n?(S.theme===t.id?'on':''):'lk'}" ${n?`data-act="rw-theme" data-id="${t.id}"`:''}><div class="art" style="display:grid;place-items:center"><div class="themeprev" style="margin:0">${T.c.slice(0,3).map(c=>`<i style="background:${c};width:16px;height:40px;border-radius:7px"></i>`).join('')}</div></div><b>${n?t.n:'؟؟؟'}</b><small style="color:${RW_R[t.r][1]}">${RW_R[t.r][0]}</small></button>`}).join('');
+    const tts=TTL.map(t=>{const n=rwHas('titles',t.id);return `<button class="chip ${n?(rw.title===t.id?'on':''):''}" ${n?`data-act="rw-equip-title" data-id="${t.id}"`:'disabled style="opacity:.4"'}>${n?esc(t.n):ic('lock',13)+' '+RW_R[t.r][0]}</button>`}).join('');
+    body=`<div class="card tint"><div class="sumbar"><div class="grow"><b style="font-size:15px">کلکسیون تو</b><div class="sm muted" style="margin-top:4px;line-height:1.9">${fa(qn)} از ${fa(QL.length)} جمله • ${fa(tn+RW_LEGL.filter(l=>rwOwnTree(l.k)).length)} از ${fa(RW_TREEL.length+RW_LEGL.length)} درخت • ${fa(dn)} از ${fa(DECL.length)} تزئین</div></div></div></div>
+    <div class="ssec">${ic('crown',15)}درخت‌های افسانه‌ای</div><div class="legs">${legs}</div>
+    <div class="ssec">${ic('tree',15)}درخت‌های ویژه</div><div class="card"><div class="cgrid">${trees}</div></div>
+    <div class="ssec">${ic('quote',15)}کتابخانه‌ی جمله‌های طلایی</div><div class="card">${qs.length?`<div class="qlist">${qs.map(q=>`<button class="qcard ${q.r>=2?'e':''}" style="--rc:${RW_R[q.r][1]}" data-act="rw-view" data-g="quote" data-id="${q.id}"><i></i>${esc(q.t)}</button>`).join('')}</div>`:empty('quote','هنوز جمله‌ای نداری','از جعبه‌ها جمله‌ی طلایی پیدا کن.')}<p class="sm muted" style="margin:10px 2px 0">${fa(QL.length-qn)} جمله‌ی دیگه هنوز قفله.</p></div>
+    <div class="ssec">${ic('sprout',15)}تزئینات باغ</div><div class="card"><div class="cgrid">${decos}</div></div>
+    <div class="ssec">${ic('palette',15)}تم‌ها و عنوان‌ها</div><div class="card"><div class="cgrid" style="margin-bottom:12px">${ths}</div><div class="fbar" style="flex-wrap:wrap">${tts}</div></div>`}
+  else{
+    const row=(art,t,d,pr,id,extra)=>`<div class="shop"><div class="art">${art}</div><div class="tt"><b>${t}</b><small>${d}</small></div><button class="btn ${rw.coins>=pr?'':'ghost'}" data-act="rw-buy" data-id="${id}" ${rw.coins>=pr?'':'disabled'}>${ic('coin',15)} ${fa(pr)}</button></div>`;
+    body=`<div class="card"><h3>جعبه‌ها</h3>${BOX_ORDER.map(t=>row(boxSvg(t),BOXES[t].n,BOXES[t].sub,BOXES[t].price,t)).join('')}</div>
+    <div class="card"><h3>ابزارها</h3>${row(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICO.shield}</svg>`,'سپر پیوستگی','اگه یه روز نخونی، رشته‌ی روزهات نمی‌شکنه',300,'shield')}${row(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICO.bolt}</svg>`,'تقویت سکه ×۲','سکه‌ی ۳ جلسه‌ی بعدی دو برابر',150,'boost')}</div>
+    <div class="sm muted" style="text-align:center;padding:4px 20px 10px;line-height:1.9">سکه رو از جلسه‌ها، ماموریت‌ها و جایزه‌ها جمع می‌کنی. جلسه‌ی ثبت دستی نصف سکه می‌ده و جعبه نداره.</div>`}
+  return tabs+wallet+body}
+
 /* ====================== boot ====================== */
+rwShieldCheck();rwWelcome();
 hydrate();applyTheme();applyFont();applyScene();updAmbUI();
 $('#quote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
 renderAll();
 if(run){clearInterval(tick);tick=setInterval(drawClock,250);lock()}
 ensureChannels().then(()=>schedDaily());
 if(!S.onboarded&&!S.logs.length)onboard();
-if(APP){try{APP.addListener('backButton',()=>{if($('#review').classList.contains('on')){ACT['rv-close']();return}if($('#sheet').classList.contains('on')&&sheetDismiss){closeSheet();return}if(roomOn){closeRoom();return}if(curView!=='home'){go('home');return}APP.minimizeApp()})}catch(e){}}
+if(APP){try{APP.addListener('backButton',()=>{if($('#review').classList.contains('on')){ACT['rv-close']();return}if($('#rwo')&&$('#rwo').classList.contains('on')){rwClose();return}if($('#sheet').classList.contains('on')&&sheetDismiss){closeSheet();return}if(roomOn){closeRoom();return}if(curView!=='home'){go('home');return}APP.minimizeApp()})}catch(e){}}
 if('serviceWorker' in navigator&&!NATIVE&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{})}).catch(()=>{});
@@ -1442,7 +1798,7 @@ function mergeData(cur,inc){
   out.subjects=[...new Set([...(out.subjects||[]),...(inc.subjects||[])])];
   out.weekly=Object.assign({},inc.weekly||{},out.weekly||{});
   out.missions=out.missions||{};Object.entries(inc.missions||{}).forEach(([k,v])=>{const c=out.missions[k]=out.missions[k]||{claimed:[]};c.claimed=[...new Set([...(c.claimed||[]),...((v&&v.claimed)||[])])];if(v&&v.bonus)c.bonus=1});
-  out.mseen=Object.assign({},inc.mseen||{},out.mseen||{});out.ach=Object.assign({},inc.ach||{},out.ach||{});out.xp=Math.max(+out.xp||0,+inc.xp||0);
+  out.mseen=Object.assign({},inc.mseen||{},out.mseen||{});out.ach=Object.assign({},inc.ach||{},out.ach||{});out.xp=Math.max(+out.xp||0,+inc.xp||0);out.rw=rwMerge(out.rw,inc.rw);
   if(!out.name&&inc.name)out.name=inc.name;return out}
 let pendingRestore=null;
 function previewRestore(parsed,title){
