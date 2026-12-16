@@ -104,7 +104,7 @@ const THEMES=[{id:'night',n:'شب',c:['#0e1116','#1e232c','#8fc1a4']},{id:'day',
 const FONTS=[{id:'IRANSansX',n:'ایران‌سنس ایکس',local:1,t:'IRANSansX'},{id:'Peyda',n:'پیدا',local:1,t:'Peyda'},{id:'Doran',n:'دوران',local:1,t:'Doran'},{id:'Plasma',n:'پلاسما (تزئینی)',local:1,t:'Plasma'},{id:'Vazirmatn',n:'وزیرمتن',g:'Vazirmatn:wght@400;500;700;800'},{id:'Tajawal',n:'تجوال',g:'Tajawal:wght@400;500;700;800'},{id:'Noto Sans Arabic',n:'نوتو سنس',g:'Noto+Sans+Arabic:wght@400;500;700;800'},{id:'IBM Plex Sans Arabic',n:'آی‌بی‌ام پلکس',g:'IBM+Plex+Sans+Arabic:wght@400;500;700'},{id:'Noto Naskh Arabic',n:'نوتو نسخ',g:'Noto+Naskh+Arabic:wght@400;500;700'},{id:'system-ui',n:'فونت سیستم'}];
 const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],rw:{coins:0,box:{wood:0,silver:0,gold:0,legend:0},pity:0,opened:0,quotes:[],decos:[],themes:[],titles:[],title:'',boost:0,shield:0,sd:{},day:{},sm:{},hist:[],welcomed:false},weekly:{},missions:{},mseen:{},species:{},upd:null,xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
   reminder:{on:false,time:'19:00',last:''},
-  set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true,widgets:true,motion:true}};
+  set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true,widgets:true,motion:true,intro:true}};
 let S=(()=>{
   let r=null;try{r=store.get()}catch(e){}
   const d=JSON.parse(JSON.stringify(DEF));if(!r||typeof r!=='object')return d;
@@ -241,6 +241,7 @@ const ACH=[
  {id:'tree',i:'tree',t:'باغبان',d:'۱۰ درخت در باغ',f:a=>a.trees>=10},
  {id:'sub',i:'layers',t:'همه‌فن‌حریف',d:'۳ درس مختلف',f:a=>a.subjN>=3},
  {id:'box10',i:'gift',t:'جعبه‌باز',d:'۱۰ جعبه باز کن',f:a=>S.rw.opened>=10},
+ {id:'note10',i:'note',t:'نکته‌نویس',d:'۱۰ نکته بنویس',f:a=>S.notes.length>=10},
  {id:'legend',i:'crown',t:'اسطوره‌ی باغ',d:'یک درخت افسانه‌ای',f:a=>S.rare.some(r=>String(r.kind).startsWith('leg_'))}
 ];
 function agg(){
@@ -1745,7 +1746,7 @@ function rewardsHtml(){
 const MO_NAV=['home','plan','learn','prog','set'],moRM=matchMedia('(prefers-reduced-motion: reduce)');
 const moOn=()=>S.set.motion!==false&&!moRM.matches;
 let moPend=0,moSeen=new WeakSet(),moIO=null,moSched=0,moY=0,moNavHid=false,moTk=false,moBar=null;
-const moSel='.card,.ssec,.legc,.bxc,.empty,.coach,.kpis>.kpi,.quote,.hbar,.cgrid>*';
+const moSel='.card,.ncard,.ssec,.legc,.bxc,.empty,.coach,.kpis>.kpi,.quote,.hbar,.cgrid>*';
 const moDone=(el,cls)=>{const f=e=>{if(e.target!==el)return;el.classList.remove(cls);el.style.removeProperty('--i');el.removeEventListener('animationend',f)};el.addEventListener('animationend',f)};
 function moApply(){document.documentElement.classList.toggle('no-motion',S.set.motion===false)}
 function moStagger(list){
@@ -1816,16 +1817,310 @@ function moInit(){
   setTimeout(()=>{moSegs();moScan();moScroll()},200);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>moSegs())}
 
+/* ====================== NOTES (نکته‌نامه) ====================== */
+Object.assign(ICO,{
+ nst:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/>',
+ nimg:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.7"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
+ ncopy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+ npin:'<path d="M12 17v4M8 4h8l-1 6 3 3H6l3-3z"/>',
+ nsrch:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+ nbold:'<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
+ nhl:'<path d="M5 20h14M8 15l7-9 3 2.5-6 8.5z"/>',
+ nlist:'<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.5" cy="7" r=".8"/><circle cx="4.5" cy="12" r=".8"/><circle cx="4.5" cy="17" r=".8"/>',
+ nol:'<path d="M10 7h10M10 12h10M10 17h10M4 6l1.5-1v4M4 15h2.5L4 18h2.5"/>',
+ nh:'<path d="M6 5v14M18 5v14M6 12h12"/>',
+ nund:'<path d="M7 5v6a5 5 0 0 0 10 0V5M5 20h14"/>',
+ nclr:'<path d="M6 7l11 11M17 7L6 18"/>',
+ nundo:'<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 8"/>',
+ nchev:'<path d="M9 6l6 6-6 6"/>',nref:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+ nbook:'<path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/>',
+ ntest:'<rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 9l1.5 1.5L14 7M9 15h6"/>'
+});
+const NIMG=(()=>{let db=null;const mem=new Map();
+ const open=()=>new Promise(r=>{if(db)return r(db);try{const q=indexedDB.open('dorsino-img',1);q.onupgradeneeded=()=>q.result.createObjectStore('i');q.onsuccess=()=>{db=q.result;r(db)};q.onerror=()=>r(null)}catch(e){r(null)}});
+ const tx=async(m,f)=>{const d=await open();if(!d)return null;return new Promise(res=>{try{const t=d.transaction('i',m),rq=f(t.objectStore('i'));t.oncomplete=()=>res(rq&&rq.result!==undefined?rq.result:true);t.onerror=()=>res(null)}catch(e){res(null)}})};
+ return{async put(id,v){mem.set(id,v);await tx('readwrite',s=>s.put(v,id))},
+  async get(id){if(mem.has(id))return mem.get(id);const v=await tx('readonly',s=>s.get(id));return v&&v!==true?v:null},
+  async del(id){mem.delete(id);await tx('readwrite',s=>s.delete(id))},
+  async dump(ids){const o={};for(const id of ids){const v=await this.get(id);if(v)o[id]=v}return o},
+  async restore(o){for(const[k,v]of Object.entries(o||{}))await this.put(k,v)}}})();
+const nImgIds=()=>S.notes.flatMap(n=>(n.imgs||[]).map(i=>i.id));
+function nimgMake(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const mk=(m,q)=>{const k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+    try{res({f:mk(1400,.74),t:mk(240,.62)})}catch(e){rej(e)}URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+const NCOL=['none','mint','gold','rose','sky','violet','orange','slate'],NREASON=['بی‌دقتی','ندونستن مبحث','فراموشی فرمول','کمبود زمان','برداشت اشتباه','حدس غلط'];
+const NFS_L={s:'کوچک',m:'متوسط',l:'بزرگ'},NAL_L={r:'راست',c:'وسط',j:'تراز'},NFF_L={a:'ایران‌سنس',b:'پیدا',c:'دوران'};
+let nF={q:'',kind:'all',subj:'all',star:false},ned=null,nRev=null;
+const nPlain=h=>{const d=document.createElement('div');d.innerHTML=String(h||'').replace(/<\/(div|p|li|h3)>|<br\s*\/?>/gi,'\n');return(d.textContent||'').replace(/\n{3,}/g,'\n\n').trim()};
+const nHtml=n=>n.html!==undefined?n.html:esc(n.text||'').replace(/\n/g,'<br>');
+const nOk=/^[#\w(),.\s%-]+$/;
+function nSan(h){
+  const t=document.createElement('div');t.innerHTML=h;
+  const A={B:1,STRONG:1,I:1,EM:1,U:1,SPAN:1,MARK:1,UL:1,OL:1,LI:1,H3:1,DIV:1,P:1,BR:1,FONT:1};
+  const walk=el=>{[...el.childNodes].forEach(c=>{
+    if(c.nodeType===3)return;if(c.nodeType!==1){c.remove();return}
+    walk(c);
+    if(!A[c.tagName]){c.replaceWith(...c.childNodes);return}
+    let st='';if(c.tagName==='FONT'&&c.getAttribute('color')&&nOk.test(c.getAttribute('color')))st+='color:'+c.getAttribute('color')+';';
+    ['color','background-color'].forEach(p=>{const v=c.style&&c.style.getPropertyValue(p);if(v&&nOk.test(v))st+=p+':'+v+';'});
+    [...c.attributes].forEach(a=>c.removeAttribute(a.name));if(st)c.setAttribute('style',st);
+    if(c.tagName==='FONT'){const s=document.createElement('span');if(st)s.setAttribute('style',st);s.append(...c.childNodes);c.replaceWith(s)}
+  })};walk(t);return t.innerHTML}
+function nSrc(n){
+  const p=[];if(n.subj)p.push(`<span class="ns"><i style="background:${col(n.subj)}"></i>${esc(n.subj)}</span>`);
+  if(n.kind==='test'){if(n.testNo)p.push(`<span>تست ${fa(n.testNo)}</span>`);if(n.page)p.push(`<span>ص ${fa(n.page)}</span>`);if(n.book)p.push(`<span>${esc(n.book)}</span>`)}
+  else if(n.kind==='study'){if(n.book)p.push(`<span>${ic('nbook',13)}${esc(n.book)}</span>`);if(n.page)p.push(`<span>ص ${fa(n.page)}</span>`)}
+  if(n.topic)p.push(`<span class="nt">${esc(n.topic)}</span>`);
+  return p.join('')}
+function ntFiltered(){
+  const q=nF.q.trim().toLowerCase();
+  return S.notes.filter(n=>(nF.kind==='all'||(n.kind||'free')===nF.kind)&&(nF.subj==='all'||n.subj===nF.subj)&&(!nF.star||n.star)&&(!q||[n.title,n.text,n.topic,n.book,n.subj,(n.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||(b.upd||b.ts)-(a.upd||a.ts))}
+function ntCard(n){
+  const im=n.imgs||[],kd=n.kind||'free';
+  return `<div class="nb ncard" data-c="${n.color||'none'}" data-fs="${n.fs||'m'}" data-al="${n.al||'r'}" data-ff="${n.ff||'a'}" data-act="nt-edit" data-id="${n.id}">
+   <div class="nmeta"><span class="nk ${kd}">${ic(kd==='test'?'ntest':kd==='study'?'nbook':'note',13)}${NKL[kd]}</span>${nSrc(n)}${n.reason?`<span class="nr">${esc(n.reason)}</span>`:''}<span class="nspc"></span>${n.pin?`<span class="npn">${ic('npin',14)}</span>`:''}</div>
+   ${n.title?`<h4>${esc(n.title)}</h4>`:''}<div class="nbody">${nHtml(n)}</div>
+   ${im.length?`<div class="nimgs">${im.slice(0,4).map((x,i)=>`<button data-act="nt-img" data-n="${n.id}" data-i="${i}" style="background-image:url(${x.t})">${i===3&&im.length>4?`<b>+${fa(im.length-3)}</b>`:''}</button>`).join('')}</div>`:''}
+   ${(n.tags||[]).length?`<div class="ntags">${n.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`:''}
+   ${n.next?`<div class="nnext">${ic('flag',14)}<span>${esc(n.next)}</span></div>`:''}
+   <div class="nfoot"><span class="nms">${[1,2,3].map(i=>`<i class="${(n.mastery||0)>=i?'on':''}"></i>`).join('')}</span><span class="nd">${fmtDate(n.upd||n.ts)}</span><span class="nspc"></span>
+    <button class="ib sm ${n.star?'on':''}" data-act="nt-star" data-id="${n.id}" aria-label="مهم">${ic('nst',16)}</button><button class="ib sm" data-act="nt-copy" data-id="${n.id}" aria-label="کپی">${ic('ncopy',16)}</button><button class="ib sm" data-act="nt-card" data-id="${n.id}" aria-label="فلش‌کارت">${ic('cards',16)}</button><button class="ib sm danger" data-act="nt-del" data-id="${n.id}" aria-label="حذف">${ic('trash',16)}</button></div></div>`}
+const NKL={test:'از تست',study:'از درس',free:'آزاد'};
+const ntList=()=>{const a=ntFiltered();return a.length?a.map(ntCard).join(''):`<div class="card"><p class="p" style="text-align:center;margin:8px 0">نکته‌ای با این فیلتر پیدا نشد.</p></div>`};
+function notesHtml(){
+  const N=S.notes;
+  if(!N.length)return `<div class="card tint">${empty('note','نکته‌نامه‌ات خالیه','هر نکته‌ای که موقع تست زدن یا خوندن کتاب فهمیدی رو اینجا با شماره‌ی تست، صفحه و مبحثش بنویس؛ عکس هم می‌تونی بذاری.',['اولین نکته','nt-add'])}</div>`;
+  const next=N.slice().sort((a,b)=>(b.upd||b.ts)-(a.upd||a.ts)).find(x=>x.next),ti=N.filter(n=>n.kind==='test').length,wi=N.filter(n=>(n.imgs||[]).length).length;
+  return (next?`<div class="card tint"><h3>جلسه بعد از اینجا شروع کن</h3><p class="main" style="margin:0;font-weight:700;line-height:1.8">${esc(next.next)}</p><p class="p">${esc(next.title||next.topic||'')}${next.subj?' • '+esc(next.subj):''}</p></div>`:'')+
+  `<div class="kpis"><div class="kpi"><span>کل نکته‌ها</span><b>${fa(N.length)}</b></div><div class="kpi"><span>از تست‌ها</span><b>${fa(ti)}</b></div></div>
+   <div class="nsearch">${ic('nsrch',18)}<input id="nt-q" class="tx" placeholder="جستجو توی نکته‌ها، مبحث، کتاب، برچسب..." value="${esc(nF.q)}" autocomplete="off"></div>
+   <div class="fbar" style="flex-wrap:wrap">${[['all','همه'],['test','از تست'],['study','از درس'],['free','آزاد']].map(([k,l])=>`<button class="chip ${nF.kind===k?'on':''}" data-act="nt-fk" data-k="${k}">${l}</button>`).join('')}<button class="chip ${nF.star?'on':''}" data-act="nt-fs">${ic('nst',13)} مهم</button>${S.subjects.length>1?['all',...S.subjects].map(s=>`<button class="chip ${nF.subj===s?'on':''}" data-act="nt-fsub" data-s="${esc(s)}">${s==='all'?'همه‌ی درس‌ها':esc(s)}</button>`).join(''):''}</div>
+   <button class="btn ghost" style="margin:2px 0 12px" data-act="nt-rev">${ic('nref',18)}مرور نکته‌ها (${fa(Math.min(N.length,10))} نکته)</button>
+   <div id="nt-list">${ntList()}</div>`}
+const ntRefresh=()=>{const l=$('#nt-list');if(l)l.innerHTML=ntList();$$('#learn-body .chip[data-act^=nt-f]').forEach(()=>{});renderLearn()};
+/* ---------- editor ---------- */
+function nedState(id){
+  const b=id?S.notes.find(x=>String(x.id)===String(id)):null;
+  return{id:b?b.id:null,base:b,kind:b?(b.kind||'free'):'study',subj:b?b.subj||'':(typeof subj!=='undefined'&&subj)||S.subjects[0]||'',book:b?b.book||'':'',page:b?b.page||'':'',testNo:b?b.testNo||'':'',topic:b?b.topic||'':'',reason:b?b.reason||'':'',title:b?b.title||'':'',html:b?nHtml(b):'',color:b?b.color||'none':'none',fs:b?b.fs||'m':'m',al:b?b.al||'r':'r',ff:b?b.ff||'a':'a',tags:b?(b.tags||[]).slice():[],star:!!(b&&b.star),pin:!!(b&&b.pin),mastery:b?b.mastery||0:0,next:b?b.next||'':'',imgs:b?(b.imgs||[]).slice():[],added:[],removed:[],dirty:false}}
+function nedSrcHtml(){
+  const d=ned,books=[...new Set(S.notes.map(n=>n.book).filter(Boolean))],tops=[...new Set(S.notes.filter(n=>n.subj===d.subj).map(n=>n.topic).filter(Boolean))];
+  const dl=`<datalist id="dl-b">${books.map(b=>`<option value="${esc(b)}">`).join('')}</datalist><datalist id="dl-t">${tops.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>`;
+  if(d.kind==='test')return `${dl}<div class="ngrid"><div><label class="lb">شماره‌ی تست</label><input class="tx" inputmode="numeric" data-nf="testNo" value="${esc(d.testNo)}" placeholder="مثلاً ۱۲"></div><div><label class="lb">صفحه</label><input class="tx" inputmode="numeric" data-nf="page" value="${esc(d.page)}" placeholder="مثلاً ۴۵"></div></div>
+   <label class="lb">مبحث</label><input class="tx" list="dl-t" data-nf="topic" value="${esc(d.topic)}" placeholder="مثلاً مشتق، قانون دوم نیوتون...">
+   <label class="lb">منبع تست (اختیاری)</label><input class="tx" list="dl-b" data-nf="book" value="${esc(d.book)}" placeholder="مثلاً کتاب تست ... یا آزمون ...">
+   <label class="lb">دلیل اشتباه</label><div class="fbar" style="flex-wrap:wrap;margin:0">${NREASON.map(r=>`<button class="chip ${d.reason===r?'on':''}" data-act="nt-reason" data-r="${r}">${r}</button>`).join('')}</div>`;
+  if(d.kind==='study')return `${dl}<label class="lb">کتاب / منبع</label><input class="tx" list="dl-b" data-nf="book" value="${esc(d.book)}" placeholder="مثلاً زیست دوازدهم">
+   <div class="ngrid"><div><label class="lb">صفحه</label><input class="tx" inputmode="numeric" data-nf="page" value="${esc(d.page)}" placeholder="مثلاً ۸۷"></div><div><label class="lb">فصل / مبحث</label><input class="tx" list="dl-t" data-nf="topic" value="${esc(d.topic)}" placeholder="مثلاً فصل ۳"></div></div>`;
+  return `${dl}<label class="lb">مبحث (اختیاری)</label><input class="tx" list="dl-t" data-nf="topic" value="${esc(d.topic)}" placeholder="این نکته درباره‌ی چیه؟">`}
+const nedImgsHtml=()=>`<div class="nimgrow">${ned.imgs.map((x,i)=>`<div class="nth" style="background-image:url(${x.t})"><button data-act="nt-img-view" data-i="${i}" aria-label="نمایش"></button><button class="rm" data-act="nt-img-del" data-i="${i}" aria-label="حذف">${ic('x',13)}</button></div>`).join('')}<button class="nadd" data-act="nt-img-add">${ic('nimg',22)}<span>افزودن عکس</span></button></div>`;
+const nedTagsHtml=()=>`<div class="fbar" style="flex-wrap:wrap;margin:0 0 8px">${ned.tags.map((t,i)=>`<button class="chip on" data-act="nt-tag-del" data-i="${i}">#${esc(t)} ${ic('x',12)}</button>`).join('')}</div><div class="row" style="gap:8px"><input class="tx" id="ned-tag" placeholder="برچسب جدید (مثلاً فرمول)" style="flex:1"><button class="btn small" data-act="nt-tag-add" style="width:auto">افزودن</button></div>`;
+function nedBuild(){
+  const d=ned,e=nedEl();
+  e.innerHTML=`<div class="ned-h"><button class="ib" data-act="nt-close" aria-label="بستن">${ic('x',20)}</button><b>${d.id?'ویرایش نکته':'نکته‌ی تازه'}</b><button class="btn small" data-act="nt-save" style="width:auto;padding:10px 18px">ذخیره</button></div>
+  <div class="ned-b" id="ned-scroll">
+   <div class="seg" id="ned-kind">${[['test','از تست'],['study','از درس / کتاب'],['free','آزاد']].map(([k,l])=>`<button data-act="nt-kind" data-k="${k}" class="${d.kind===k?'on':''}">${l}</button>`).join('')}</div>
+   <label class="lb">درس</label><div class="fbar" id="ned-subj" style="flex-wrap:wrap;margin:0">${S.subjects.map(s=>`<button class="chip ${d.subj===s?'on':''}" data-act="nt-subj" data-s="${esc(s)}"><i class="dot" style="background:${col(s)}"></i>${esc(s)}</button>`).join('')}</div>
+   <div id="ned-src" class="ned-src">${nedSrcHtml()}</div>
+   <label class="lb">عنوان نکته (اختیاری)</label><input class="tx" data-nf="title" value="${esc(d.title)}" placeholder="یه تیتر کوتاه">
+   <label class="lb">خود نکته</label>
+   <div class="nb nedblk" id="ned-blk" data-c="${d.color}" data-fs="${d.fs}" data-al="${d.al}" data-ff="${d.ff}">
+    <div class="nbt" id="ned-tb">${[['bold','nbold'],['underline','nund'],['hl','nhl'],['h3','nh'],['ul','nlist'],['ol','nol'],['clr','nclr'],['undo','nundo']].map(([c,i])=>`<button data-cmd="${c}" aria-label="${c}">${ic(i,17)}</button>`).join('')}<span class="nspc"></span>${['#ff6f8e','#5cb4ff','#4fd6a0','#ffcb52'].map(c=>`<button class="cdot" data-cmd="fc" data-v="${c}" style="--c:${c}" aria-label="رنگ"></button>`).join('')}</div>
+    <div id="ned-body" class="nbody ned-body" contenteditable="true" data-ph="اینجا بنویس: چی فهمیدی؟ چرا اشتباه کردی؟ راه‌حل درست چی بود؟" dir="rtl">${d.html}</div></div>
+   <div class="nstyle"><div><small>رنگ بلوک</small><div class="nsw">${NCOL.map(c=>`<button class="sw-c ${d.color===c?'on':''}" data-act="nt-color" data-c="${c}" data-c-v="${c}" aria-label="${c}"></button>`).join('')}</div></div>
+    ${[['fs','اندازه‌ی متن',NFS_L],['al','چینش',NAL_L],['ff','قلم',NFF_L]].map(([k,l,M])=>`<div><small>${l}</small><div class="seg mini" id="ns-${k}">${Object.entries(M).map(([v,t])=>`<button data-act="nt-st" data-k="${k}" data-v="${v}" class="${d[k]===v?'on':''}">${t}</button>`).join('')}</div></div>`).join('')}</div>
+   <label class="lb">عکس‌ها (سؤال، شکل کتاب، فرمول، راه‌حل...)</label><div id="ned-imgs">${nedImgsHtml()}</div>
+   <input type="file" id="ned-file" accept="image/*" multiple style="display:none">
+   <label class="lb">برچسب‌ها</label><div id="ned-tags">${nedTagsHtml()}</div>
+   <label class="lb">چقدر بهش مسلطم؟</label><div class="seg" id="ned-mast">${[[0,'هنوز نه'],[1,'یه کم'],[2,'خوب'],[3,'کامل']].map(([v,l])=>`<button data-act="nt-mast" data-v="${v}" class="${d.mastery===v?'on':''}">${l}</button>`).join('')}</div>
+   <div class="row" style="gap:10px;margin:12px 0 0"><button class="chip ${d.star?'on':''}" id="ned-star" data-act="nt-tg" data-k="star">${ic('nst',14)} مهمه</button><button class="chip ${d.pin?'on':''}" id="ned-pin" data-act="nt-tg" data-k="pin">${ic('npin',14)} سنجاق بالا</button></div>
+   <label class="lb">جلسه‌ی بعد از کجا شروع کنم؟ (اختیاری)</label><input class="tx" data-nf="next" value="${esc(d.next)}" placeholder="مثلاً تست‌های صفحه ۴۲ رو دوباره بزن">
+   ${d.id?`<button class="btn ghost danger" style="margin-top:18px" data-act="nt-del" data-id="${d.id}" data-close="1">${ic('trash',17)}حذف این نکته</button>`:''}<div style="height:40px"></div></div>`;
+  $('#ned-file').onchange=async ev=>{const fs=[...ev.target.files];ev.target.value='';for(const f of fs){try{const m=await nimgMake(f),id='im'+Date.now()+Math.random().toString(36).slice(2,6);await NIMG.put(id,m.f);ned.imgs.push({id,t:m.t});ned.added.push(id);ned.dirty=true}catch(x){toast('این عکس خونده نشد')}}$('#ned-imgs').innerHTML=nedImgsHtml()};
+  const body=$('#ned-body');body.addEventListener('input',()=>{ned.dirty=true});
+  body.addEventListener('paste',ev=>{ev.preventDefault();const t=(ev.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)})}
+function nedEl(){let e=$('#ned');if(!e){e=document.createElement('div');e.id='ned';document.body.appendChild(e);
+  e.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-cmd]');if(!b)return;ev.preventDefault();nedCmd(b.dataset.cmd,b.dataset.v)});
+  e.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.nf){ned[t.dataset.nf]=t.value;ned.dirty=true}});
+  e.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ned-tag'){ev.preventDefault();ACT['nt-tag-add']()}})}return e}
+function nedCmd(c,v){const B=$('#ned-body');B.focus();document.execCommand('styleWithCSS',false,true);
+  if(c==='bold'||c==='underline'||c==='undo')document.execCommand(c);
+  else if(c==='hl'){const cur=document.queryCommandValue('hiliteColor')||document.queryCommandValue('backColor');document.execCommand('hiliteColor',false,/255,\s*224|ffe08a/i.test(cur)?'transparent':'#ffe08a')}
+  else if(c==='h3'){const f=String(document.queryCommandValue('formatBlock')).toLowerCase();document.execCommand('formatBlock',false,f==='h3'?'div':'h3')}
+  else if(c==='ul')document.execCommand('insertUnorderedList');else if(c==='ol')document.execCommand('insertOrderedList');
+  else if(c==='clr')document.execCommand('removeFormat');else if(c==='fc')document.execCommand('foreColor',false,v);
+  ned.dirty=true}
+function nedOpen(id){ned=nedState(id);nedBuild();const e=nedEl();e.classList.add('on');document.body.classList.add('noscroll')}
+function nedClose(force){
+  if(!force&&ned&&(ned.dirty||(ned.added||[]).length)){sheet(`<h2>ذخیره کنم؟</h2><p class="s">تغییراتت هنوز ذخیره نشده.</p><div class="row"><button class="btn ghost" data-act="nt-discard">دور بریز</button><button class="btn" data-act="nt-save">ذخیره</button></div>`);return}
+  const e=$('#ned');if(e){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.innerHTML=''},300)}document.body.classList.remove('noscroll');ned=null}
+ACT['nt-add']=()=>nedOpen();ACT['nt-edit']=a=>{if(ev_skip(a))return;nedOpen(a.dataset.id)};
+const ev_skip=a=>false;
+ACT['nt-close']=()=>nedClose(false);
+ACT['nt-discard']=()=>{closeSheet();(ned.added||[]).forEach(id=>NIMG.del(id));nedClose(true)};
+ACT['nt-kind']=a=>{ned.kind=a.dataset.k;ned.dirty=true;$$('#ned-kind button').forEach(b=>b.classList.toggle('on',b===a));$('#ned-src').innerHTML=nedSrcHtml()};
+ACT['nt-subj']=a=>{ned.subj=a.dataset.s;ned.dirty=true;$$('#ned-subj .chip').forEach(b=>b.classList.toggle('on',b===a));$('#ned-src').innerHTML=nedSrcHtml()};
+ACT['nt-reason']=a=>{ned.reason=ned.reason===a.dataset.r?'':a.dataset.r;ned.dirty=true;$$('#ned-src [data-act=nt-reason]').forEach(b=>b.classList.toggle('on',b.dataset.r===ned.reason))};
+ACT['nt-color']=a=>{ned.color=a.dataset.c;ned.dirty=true;$('#ned-blk').dataset.c=ned.color;$$('.nsw .sw-c').forEach(b=>b.classList.toggle('on',b===a))};
+ACT['nt-st']=a=>{const k=a.dataset.k;ned[k]=a.dataset.v;ned.dirty=true;$('#ned-blk').dataset[k]=ned[k];$$('#ns-'+k+' button').forEach(b=>b.classList.toggle('on',b===a))};
+ACT['nt-mast']=a=>{ned.mastery=+a.dataset.v;ned.dirty=true;$$('#ned-mast button').forEach(b=>b.classList.toggle('on',b===a))};
+ACT['nt-tg']=a=>{const k=a.dataset.k;ned[k]=!ned[k];ned.dirty=true;a.classList.toggle('on',ned[k])};
+ACT['nt-tag-add']=()=>{const i=$('#ned-tag'),t=i.value.trim().replace(/^#/,'');if(!t)return;if(!ned.tags.includes(t))ned.tags.push(t);ned.dirty=true;$('#ned-tags').innerHTML=nedTagsHtml();$('#ned-tag').focus()};
+ACT['nt-tag-del']=a=>{ned.tags.splice(+a.dataset.i,1);ned.dirty=true;$('#ned-tags').innerHTML=nedTagsHtml()};
+ACT['nt-img-add']=()=>$('#ned-file').click();
+ACT['nt-img-del']=a=>{const [x]=ned.imgs.splice(+a.dataset.i,1);if(x){if(ned.added.includes(x.id)){NIMG.del(x.id);ned.added=ned.added.filter(i=>i!==x.id)}else ned.removed.push(x.id)}ned.dirty=true;$('#ned-imgs').innerHTML=nedImgsHtml()};
+ACT['nt-img-view']=a=>nLightbox(ned.imgs,+a.dataset.i);
+ACT['nt-img']=a=>{const n=S.notes.find(x=>String(x.id)===a.dataset.n);if(n)nLightbox(n.imgs||[],+a.dataset.i)};
+async function nLightbox(list,i){
+  let e=$('#nlb');if(!e){e=document.createElement('div');e.id='nlb';document.body.appendChild(e)}
+  let k=i;const show=async()=>{const v=await NIMG.get(list[k].id)||list[k].t;e.innerHTML=`<button class="ib" data-act="nlb-x" aria-label="بستن">${ic('x',20)}</button><div class="nlb-s"><img src="${v}" alt=""></div>${list.length>1?`<div class="nlb-n"><button class="ib" data-act="nlb-n" data-d="1">${ic('nchev',18)}</button><span>${fa(k+1)} / ${fa(list.length)}</span><button class="ib" data-act="nlb-n" data-d="-1">${ic('nchev',18)}</button></div>`:''}`};
+  window.__nlb=d=>{k=(k+d+list.length)%list.length;show()};e.classList.add('on');await show()}
+ACT['nlb-x']=()=>{const e=$('#nlb');if(e){e.classList.remove('on');e.innerHTML=''}};ACT['nlb-n']=a=>window.__nlb&&window.__nlb(+a.dataset.d);
+ACT['nt-save']=()=>{
+  closeSheet();const d=ned,html=nSan($('#ned-body').innerHTML),text=nPlain(html);
+  if(!text&&!d.imgs.length&&!d.title.trim()){toast('یه چیزی بنویس یا عکسی اضافه کن');return}
+  const now=Date.now(),o=Object.assign({},d.base||{},{kind:d.kind,subj:d.subj,book:d.book.trim(),page:String(d.page).trim(),testNo:String(d.testNo).trim(),topic:d.topic.trim(),reason:d.kind==='test'?d.reason:'',title:d.title.trim(),html,text,color:d.color,fs:d.fs,al:d.al,ff:d.ff,tags:d.tags,star:d.star,pin:d.pin,mastery:d.mastery,next:d.next.trim(),imgs:d.imgs,upd:now});
+  if(d.id){const i=S.notes.findIndex(x=>String(x.id)===String(d.id));if(i>=0)S.notes[i]=o}else{o.id=now;o.ts=now;S.notes.push(o);rwOnNote()}
+  d.removed.forEach(id=>NIMG.del(id));save();nedClose(true);renderAll();rwFlush();toast(`${ic('check',18)} نکته ذخیره شد`)};
+ACT['nt-del']=a=>{const i=S.notes.findIndex(t=>String(t.id)===a.dataset.id);if(i<0)return;const [rm]=S.notes.splice(i,1);save();if(a.dataset.close){const e=$('#ned');if(e){e.classList.remove('on');e.innerHTML=''}document.body.classList.remove('noscroll');ned=null}renderAll();
+  toast('نکته حذف شد','بازگردانی',()=>{S.notes.push(rm);save();renderAll()});setTimeout(()=>{if(!S.notes.some(x=>x.id===rm.id))(rm.imgs||[]).forEach(x=>NIMG.del(x.id))},9000)};
+ACT['note-del']=ACT['nt-del'];ACT['note-add']=ACT['nt-add'];
+ACT['nt-star']=a=>{const n=S.notes.find(x=>String(x.id)===a.dataset.id);if(n){n.star=!n.star;save();$('#nt-list').innerHTML=ntList()}};
+ACT['nt-copy']=async a=>{const n=S.notes.find(x=>String(x.id)===a.dataset.id);if(!n)return;const t=[n.title,nSrcText(n),nPlain(nHtml(n))].filter(Boolean).join('\n');try{await navigator.clipboard.writeText(t);toast(`${ic('check',18)} کپی شد`)}catch(e){toast('کپی ممکن نشد')}};
+const nSrcText=n=>[n.subj,n.kind==='test'&&n.testNo?'تست '+n.testNo:'',n.book,n.page?'ص '+n.page:'',n.topic].filter(Boolean).join(' • ');
+ACT['nt-card']=a=>{const n=S.notes.find(x=>String(x.id)===a.dataset.id);if(!n)return;const back=nPlain(nHtml(n));if(!back){toast('اول متنی برای نکته بنویس');return}
+  S.flashcards.push({id:Date.now(),front:n.title||n.topic||'نکته‌ی '+(n.subj||'درس'),back,subj:n.subj||S.subjects[0],due:Date.now(),interval:0,ease:2.5,reps:0,lapses:0,created:Date.now()});save();renderAll();toast(`${ic('cards',18)} به فلش‌کارت‌ها اضافه شد`)};
+ACT['nt-fk']=a=>{nF.kind=a.dataset.k;renderLearn()};ACT['nt-fs']=()=>{nF.star=!nF.star;renderLearn()};ACT['nt-fsub']=a=>{nF.subj=a.dataset.s;renderLearn()};
+document.addEventListener('input',e=>{if(e.target.id==='nt-q'){nF.q=e.target.value;const l=$('#nt-list');if(l)l.innerHTML=ntList()}});
+/* quick review */
+ACT['nt-rev']=()=>{const q=S.notes.slice().sort((a,b)=>(a.mastery||0)-(b.mastery||0)+(Math.random()-.5)).slice(0,10);nRev={q,i:0};nRevShow()};
+function nRevShow(){const n=nRev.q[nRev.i];if(!n){sheet(`<h2>آفرین!</h2><p class="s">مرور نکته‌ها تموم شد.</p><button class="btn" data-act="sheet-close">بستن</button>`);S.rw.coins+=5;save();return}
+  sheet(`<p class="s" style="margin:0 0 8px">${fa(nRev.i+1)} از ${fa(nRev.q.length)}</p><div class="nb ncard rev" data-c="${n.color||'none'}" data-fs="${n.fs||'m'}" data-al="${n.al||'r'}" data-ff="${n.ff||'a'}"><div class="nmeta">${nSrc(n)}</div>${n.title?`<h4>${esc(n.title)}</h4>`:''}<div class="nbody" style="-webkit-line-clamp:unset;max-height:46vh;overflow:auto">${nHtml(n)}</div></div><div class="row" style="margin-top:14px"><button class="btn ghost" data-act="nt-rv" data-v="0">دوباره بعداً</button><button class="btn" data-act="nt-rv" data-v="1">یادم موند</button></div>`)}
+ACT['nt-rv']=a=>{const n=nRev.q[nRev.i];if(n&&a.dataset.v==='1'){n.mastery=Math.min(3,(n.mastery||0)+1);n.upd=n.upd||n.ts;save()}nRev.i++;nRevShow()};
+function rwOnNote(){const rw=S.rw,dk=todayKey(),d=rw.day[dk]=rw.day[dk]||{};d.notes=(d.notes||0)+1;if(d.notes<=5){rw.coins+=4;rwPend.push({m:`${ic('coin',18)} +۴ سکه برای نکته‌نویسی`});if(Math.random()<.2)rwGive('wood',1,'نکته')}}
+
+/* ====================== INTRO (eye -> mountain, made of typographic symbols) ====================== */
+function introStart(){
+  const root=document.getElementById('intro');if(!root)return;
+  if(S.set.intro===false||moRM.matches){root.remove();return}
+  const cv=document.createElement('canvas');root.appendChild(cv);
+  const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  const COLS=Math.max(42,Math.min(60,Math.round(W/7.6))),cw=W/COLS,chh=cw*1.9,ROWS=Math.floor(H/chh),ratio=chh/cw,hw=COLS/2,hh=ROWS*ratio/2,fs=cw*1.65;
+  const acc=(getComputedStyle(document.documentElement).getPropertyValue('--a').trim()||'#8fc4a6');
+  const hex=(h)=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return[parseInt(h.slice(0,2),16)||140,parseInt(h.slice(2,4),16)||196,parseInt(h.slice(4,6),16)||166]};
+  const TINT=[[255,203,82],[255,255,255],hex(acc.startsWith('#')?acc:'#8fc4a6'),[120,150,160],[255,155,92],[255,236,170]];
+  const hs=(a,b,k)=>{const v=Math.sin(a*127.1+b*311.7+k*74.7)*43758.5453;return v-Math.floor(v)};
+  const vn=x=>{const f=Math.floor(x),t=x-f,u=t*t*(3-2*t);return hs(f,7,3)*(1-u)+hs(f+1,7,3)*u};
+  const SY='/\\:€$#@%&*+=~^|(){}<>;!?-_';
+  const lc=(dx,dy)=>{const a=Math.atan2(dy,dx),n=((Math.round(a/(Math.PI/4))%4)+4)%4;return['-','\\','|','/'][n]};
+  const cellOf=(ux,uy)=>{const c=Math.round(ux+hw-.5),r=Math.round(uy/ratio+ROWS/2-.5);return(c<0||c>=COLS||r<0||r>=ROWS)?-1:r*COLS+c};
+  const put=(M,ux,uy,ch,a,k)=>{const i=cellOf(ux,uy);if(i<0)return;const o=M.get(i);if(!o||o[1]<=a)M.set(i,[ch,a,k])};
+  const set=(M,ux,uy,ch,a,k)=>{const i=cellOf(ux,uy);if(i>=0)M.set(i,[ch,a,k])};
+  /* ---- EYE ---- */
+  const EA=COLS*.43,EB=EA*.56,EY=-hh*.08;
+  const sf=x=>Math.max(0,1-(x/EA)*(x/EA)),yu=(x,o)=>-EB*o*Math.pow(sf(x),.72),yl=(x,o)=>EB*.8*o*Math.pow(sf(x),.85);
+  function eye(o,lx,ly,t){
+    const M=new Map(),P=(x,y,ch,a,k)=>put(M,x,y+EY,ch,a,k);
+    if(o>.35)for(let k=0;k<40;k++){if(hs(k,1,9)<.3)continue;const an=k*Math.PI/20;for(let j=0;j<5;j++){const r=EA*(1.12+.1*j+.025*Math.sin(t*3+k));P(Math.cos(an)*r,Math.sin(an)*r*.5,j%2?'.':':',(.55-.1*j)*Math.min(1,(o-.35)*2),k%3?3:0)}}
+    for(let x=-EA;x<=EA;x+=.35){const u=yu(x,o),l=yl(x,o),su=(yu(x+.5,o)-yu(x-.5,o)),sl=(yl(x+.5,o)-yl(x-.5,o));
+      P(x,u,Math.abs(su)<.32?'-':su>0?'\\':'/',1,1);P(x,l,Math.abs(sl)<.32?'_':sl>0?'\\':'/',.9,1);
+      if(o>.02){P(x,u-.2,'.',.3,3);P(x,l+.2,'.',.3,3)}}
+    P(-EA-1.3,0,'<',1,1);P(EA+1.3,0,'>',1,1);
+    if(o>.08){const ix=lx*EA*.32,iy=ly*EB*.25,ri=EB*.82*Math.min(1,o*1.5);
+      for(let x=-EA;x<=EA;x+=1)for(let y=yu(x,o);y<=yl(x,o);y+=ratio*.5){
+        const dx=x-ix,dy=y-iy,d=Math.hypot(dx,dy);let ch=null,a=1,k=0;
+        if(d<=ri){if(d>ri*.86){ch=lc(-dy,dx);k=4}else if(d>ri*.44){ch=hs(x|0,y|0,3)<.16?['€','$','%','&'][(x+y)&3]:lc(dx,dy);k=hs(x|0,y|0,5)<.35?5:0;a=.9}else if(d>ri*.3){ch='@';k=1}else{ch=hs(x|0,y|0,2)<.3?'.':null;a=.4;k=5}}
+        else if(hs(Math.round(x),Math.round(y),8)<.16){ch=hs(x|0,y|0,6)<.5?':':'.';a=.3;k=3}
+        if(ch)P(x,y,ch,a,k)}
+      if(ri>2){P(ix-ri*.38,iy-ri*.42,'o',1,1);P(ix-ri*.2,iy-ri*.48,'.',.9,1)}}
+    if(o>.1){const m=Math.min(1,o*1.4);for(let x=-EA*.82;x<=EA*.82;x+=EA*.115){const u=yu(x,o),s=yu(x+.5,o)-yu(x-.5,o),n=Math.hypot(s,1),nx=s/n,ny=-1/n,L=(2+2.2*sf(x)*sf(x))*m;
+      for(let j=1;j<=L;j+=1.25)P(x+nx*j*1.3,u+ny*j*1.1,lc(nx,ny*ratio),.9-.07*j,1)}
+      for(let x=-EA*.8;x<=EA*.8;x+=.4){const y=-EB*1.55-o*3.4+Math.pow(x/EA,2)*EB*.55+(x/EA)*EB*.16,sl2=(Math.pow((x+.5)/EA,2)-Math.pow((x-.5)/EA,2))*EB*.5+.2;P(x,y,Math.abs(sl2)<.3?'=':sl2>0?'\\':'/',.7*m,0)}}
+    return M}
+  /* ---- MOUNTAIN ---- */
+  const bY=hh*.78,pX=hw*.04,pY=-hh*.5;
+  const jag=x=>(vn(x*.33)-.5)*2.6+(vn(x*.85)-.5)*1.1;
+  const main=x=>{const d=x-pX,ad=Math.abs(d);return Math.min(bY-1,pY+Math.pow(ad,.84)*(d<0?3.1:3.7)+jag(x)*(.3+ad*.05))};
+  const sideL=x=>-hh*.1+Math.abs(x+hw*.74)*1.5+jag(x+9)*.55,sideR=x=>hh*.0+Math.abs(x-hw*.76)*1.6+jag(x+4)*.55,mid=x=>Math.min(sideL(x),sideR(x),bY-1);
+  const back=x=>-hh*.16+9*vn(x*.1+3)+Math.abs(x)*.16;
+  const snow=x=>pY+9+4*vn(x*.38+5)+Math.abs(x-pX)*.42;
+  const mtnStatic=(()=>{const M=new Map(),mx=hw+1;
+    const mc=[hw*.5,-hh*.62,5.2];for(let x=mc[0]-7;x<=mc[0]+7;x+=1)for(let y=mc[1]-7;y<=mc[1]+7;y+=ratio*.5){const d=Math.hypot(x-mc[0],y-mc[1]);if(d<=mc[2]-1)set(M,x,y,'.',.55,0);else if(d<=mc[2]+.4)set(M,x,y,'O',1,5)}
+    for(let x=-mx;x<=mx;x+=1)for(let y=back(x);y<hh;y+=ratio*.5)set(M,x,y,Math.abs(y-back(x))<.8?(back(x+.6)>back(x-.6)?'\\':'/'):'.',Math.abs(y-back(x))<.8?.4:.16,3);
+    for(let x=-mx;x<=mx;x+=1){const r=mid(x);for(let y=r;y<hh;y+=ratio*.5){const e=y-r<.8,s=sideL(x)<sideR(x);if(!e&&y<r+9&&(Math.abs(x+hw*.74)<9||Math.abs(x-hw*.76)<9)&&y-r<5+3*vn(x*.5)){set(M,x,y,['*',"'",'.','^'][Math.floor(hs(x,y,2)*4)],.85,1);continue}set(M,x,y,e?(mid(x+.6)>mid(x-.6)?'\\':'/'):[':','/',';','.'][Math.floor(hs(x,y,1)*4)],e?.8:Math.max(.1,.5-(y-r)/hh*.5),e?1:3)}}
+    for(let x=-mx;x<=mx;x+=1){const r=main(x),d0=x-pX;
+      for(let y=r;y<hh;y+=ratio*.5){const dd=y-r,lit=d0<0,edge=dd<.85;let ch,a,k;
+        if(edge){ch=Math.abs(x-pX)<1.2&&dd<.6?'^':(main(x+.6)>main(x-.6)?'\\':'/');a=1;k=1}
+        else if(y<snow(x)){ch=['*',"'",'.','^','`','+'][Math.floor(hs(x,y,2)*6)];a=.95;k=hs(x,y,3)<.3?0:1}
+        else if(lit){ch=['/',':','€','$',';','|','/'][Math.floor(hs(x,y,4)*7)];a=Math.max(.12,.85-dd/hh*.85);k=hs(x,y,5)<.25?4:0}
+        else{ch=['\\','#','%','&','@','8','\\'][Math.floor(hs(x,y,6)*7)];a=Math.max(.08,.6-dd/hh*.7);k=hs(x,y,7)<.5?2:3}
+        set(M,x,y,ch,a,k)}}
+    for(let x=-mx;x<=mx;x+=1.6){const h=1.5+hs(x,2,2)*3.2;for(let j=0;j<h;j+=ratio*.8)set(M,x+(j*.2),bY-1.2-j,j<.5?'Y':'A',.75,2)}
+    for(let y=bY;y<hh;y+=ratio*.5)for(let x=-mx;x<=mx;x+=1)set(M,x,y,['~','_','.','-'][Math.floor(hs(x,y,9)*4)],.22,3);
+    return M})();
+  const trail=(()=>{const pts=[];for(let i=0;i<=6;i++){const y=bY-3-(bY-3-(pY+2))*i/6,xr=pX-(y-pY)/.98;pts.push([i%2?xr*.12+pX*.88:xr*.72+pX*.28,y])}pts[6]=[pX-.2,pY+1.4];
+    const s=[];for(let i=0;i<6;i++){const a=pts[i],b=pts[i+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));for(let j=0;j<n;j++)s.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}s.push(pts[6]);return s})();
+  const stars=Array.from({length:44},(_,i)=>[(hs(i,1,1)*2-1)*hw,-hh+hs(i,2,2)*hh*.8,hs(i,3,3)*6]).filter(s=>s[1]<main(s[0])-3&&s[1]<back(s[0])-2);
+  function mtnDyn(t,tp,fp){const M=new Map();
+    stars.forEach(s=>{const a=.35+.65*Math.abs(Math.sin(t*1.6+s[2]));put(M,s[0],s[1],['.','*','+','·'][Math.floor(s[2])%4],a,hs(s[0],1,1)<.5?1:5)});
+    for(let x=-hw;x<hw;x+=1){const y=bY+.2+Math.sin(t*1.4+x*.5)*.5;put(M,x,y,'~',.4,3)}
+    const n=Math.floor(tp*(trail.length-1));
+    for(let i=0;i<=n;i++){const p=trail[i];put(M,p[0],p[1],i===n&&tp<1?'@':'.',i===n?1:.75,i===n?1:0);if(i===n&&tp<1){const q=trail[Math.max(0,i-1)];put(M,q[0],q[1],'*',.8,5)}}
+    if(fp>0){const fx=pX,fy=pY-.6;for(let j=0;j<3;j++)put(M,fx,fy-j*ratio*Math.min(1,fp*1.6),'|',1,1);
+      if(fp>.3){const w=Math.floor(t*5)%2;put(M,fx+1.1,fy-2*ratio,'>',1,0);put(M,fx+2.2,fy-2*ratio,w?'}':'>',.95,0);put(M,fx+3.3,fy-2*ratio,w?'>':'}',.85,5)}
+      if(fp<1){const r=fp*(hw*.5);for(let k=0;k<26;k++){const an=k*Math.PI/13;put(M,fx+Math.cos(an)*r,fy-ratio+Math.sin(an)*r*.6,['*','+','.',"'"][k%4],1-fp,k%2?0:1)}}}
+    return M}
+  /* ---- draw ---- */
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${fs}px ui-monospace,Menlo,Consolas,"Courier New",monospace`;
+  const cap=document.createElement('div');cap.className='intro-cap';cap.innerHTML='<b>درسینو</b><span>هر روز، یه قدم تا قله</span>';root.appendChild(cap);
+  const hint=document.createElement('div');hint.className='intro-skip';hint.textContent='برای رد شدن بزن';root.appendChild(hint);
+  const rgba=(k,a)=>{const c=TINT[k]||TINT[1];return`rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a)).toFixed(3)})`};
+  const rnd=(i,t)=>SY[Math.floor(hs(i,Math.floor(t*22),4)*SY.length)];
+  function paint(M,mode,p,t){M.forEach((v,i)=>{let[ch,a,k]=v,c=i%COLS,r=(i/COLS)|0,x=(c+.5)*cw,y=(r+.5)*chh,h=hs(c,r,1);
+    if(mode==='in'){const th=h*.72;if(p<th)return;const q=Math.min(1,(p-th)/.28);if(q<1){ch=rnd(i,t);a*=q*.9;y-=(1-q)*chh*3}}
+    else if(mode==='out'){const th=h*.62;if(p>=th){const q=(p-th)/.38;if(q>=1)return;ch=q>.15?rnd(i,t):ch;a*=1-q;y+=q*chh*5;x+=(h-.5)*q*cw*3}}
+    ctx.fillStyle=rgba(k,a);ctx.fillText(ch,x,y)})}
+  const glow=(x,y,r,k,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r),c=TINT[k];g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},${a})`);g.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)};
+  const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x),T_END=7.4;let t0=performance.now(),raf=0,ended=false,capOn=false;
+  const dur={form:.95,open:2.0,look:3.5,close:4.0,morph:5.15,climb:6.35,flag:6.9};
+  function frame(now){
+    const t=window.__introT!==undefined?window.__introT:(now-t0)/1000;
+    ctx.clearRect(0,0,W,H);
+    const eyeY=((EY/ratio+ROWS/2)*chh);
+    if(t<5.2){
+      let o=0,lx=0,ly=0;
+      if(t>=dur.form){o=ez((t-dur.form)/1.0);const lt=t-1.95;if(lt>0){lx=Math.sin(lt*1.9)*.85*Math.min(1,lt);ly=Math.sin(lt*1.2)*.35}
+        [[2.7,.16],[3.25,.16]].forEach(b=>{const d=Math.abs(t-b[0]);if(d<b[1])o*=.06+.94*(d/b[1])});
+        if(t>3.55)o*=1-ez((t-3.55)/.35)}
+      glow(W/2,eyeY,W*.6,0,.16*(.2+.8*o));
+      const E=eye(o,lx,ly,t);
+      if(t<dur.form)paint(E,'in',t/dur.form,t);
+      else if(t>=4.0)paint(E,'out',(t-4.0)/.9,t);
+      else paint(E,'on',0,t)}
+    if(t>=4.15){
+      const mp=(t-4.15)/1.1;glow(W*.5,H*.42,W*.8,0,.1*ez(mp));
+      if(mp<1)paint(mtnStatic,'in',mp,t);else paint(mtnStatic,'on',1,t);
+      if(mp>=.7){const tp=ez((t-5.0)/1.5),fp=Math.max(0,(t-6.5)/1.1);paint(mtnDyn(t,Math.min(1,tp),Math.min(1,fp)),'on',1,t)}
+      if(!capOn&&t>5.4){capOn=true;cap.classList.add('on')}}
+    if(t>=6.75&&!root.classList.contains('out')){root.classList.add('out')}
+    if(t<T_END&&!ended)raf=requestAnimationFrame(frame);else if(!ended)finish()}
+  function finish(){if(ended)return;ended=true;cancelAnimationFrame(raf);root.classList.add('out');setTimeout(()=>root.remove(),900)}
+  root.addEventListener('click',()=>{root.classList.add('out');setTimeout(finish,60)},{once:true});
+  window.__introFinish=finish;
+  raf=requestAnimationFrame(frame)}
+
 /* ====================== boot ====================== */
 rwShieldCheck();rwWelcome();
 hydrate();applyTheme();applyFont();applyScene();updAmbUI();
-moInit();
+moInit();introStart();
 $('#quote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
 renderAll();
 if(run){clearInterval(tick);tick=setInterval(drawClock,250);lock()}
 ensureChannels().then(()=>schedDaily());
 if(!S.onboarded&&!S.logs.length)onboard();
-if(APP){try{APP.addListener('backButton',()=>{if($('#review').classList.contains('on')){ACT['rv-close']();return}if($('#rwo')&&$('#rwo').classList.contains('on')){rwClose();return}if($('#sheet').classList.contains('on')&&sheetDismiss){closeSheet();return}if(roomOn){closeRoom();return}if(curView!=='home'){go('home');return}APP.minimizeApp()})}catch(e){}}
+if(APP){try{APP.addListener('backButton',()=>{if($('#review').classList.contains('on')){ACT['rv-close']();return}if($('#nlb')&&$('#nlb').classList.contains('on')){ACT['nlb-x']();return}if($('#ned')&&$('#ned').classList.contains('on')&&!$('#sheet').classList.contains('on')){nedClose(false);return}if($('#rwo')&&$('#rwo').classList.contains('on')){rwClose();return}if($('#sheet').classList.contains('on')&&sheetDismiss){closeSheet();return}if(roomOn){closeRoom();return}if(curView!=='home'){go('home');return}APP.minimizeApp()})}catch(e){}}
 if('serviceWorker' in navigator&&!NATIVE&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{})}).catch(()=>{});
@@ -1843,13 +2138,13 @@ function parseBackup(text){
   let o;try{o=JSON.parse(String(text).trim())}catch(e){return{err:'این فایل یا متن، پشتیبان معتبر درسینو نیست (JSON خراب است).'}}
   const d=o&&o.app==='dorsino'&&o.data?o.data:o;
   if(!d||typeof d!=='object'||!Array.isArray(d.logs)||!Array.isArray(d.subjects))return{err:'این فایل پشتیبان درسینو نیست.'};
-  return{data:d,ts:o.ts||null}
+  return{data:d,ts:o.ts||null,images:o.images||null}
 }
 function markBackup(){S.lastBackup=Date.now();save();if(curView==='set')renderSet();renderHome()}
 
 /* export */
 async function exportFile(){
-  const obj=backupObj(),json=JSON.stringify(obj),name=`darsino-backup-${isoDay(Date.now())}.json`;
+  const obj=backupObj();try{const im=await NIMG.dump(nImgIds());if(Object.keys(im).length)obj.images=im}catch(e){}const json=JSON.stringify(obj),name=`darsino-backup-${isoDay(Date.now())}.json`;
   const FS=PLG('Filesystem'),SH=PLG('Share');
   if(FS&&SH){try{const r=await FS.writeFile({path:name,data:json,directory:'CACHE',encoding:'utf8'});await SH.share({title:'پشتیبان درسینو',text:'فایل پشتیبان درسینو',url:r.uri,dialogTitle:'ذخیره یا ارسال پشتیبان'});markBackup();toast(`${ic('check',18)} پشتیبان آماده شد`);return}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return;console.error(e)}}
   const file=new File([json],name,{type:'application/json'});
@@ -1891,7 +2186,8 @@ function previewRestore(parsed,title){
   window.__rsMode='merge'}
 ACT['rs-mode']=a=>{window.__rsMode=a.dataset.m;a.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===a));$('#rs-note').textContent=window.__rsMode==='merge'?'موارد جدید به داده‌ی فعلی اضافه می‌شن و چیزی پاک نمی‌شه. تنظیمات فعلی‌ات می‌مونه.':'همه‌ی داده‌ی فعلی با محتوای پشتیبان جایگزین می‌شه. قبلش یه نسخه‌ی امن از داده‌ی فعلی نگه داشته می‌شه.'};
 ACT['rs-apply']=()=>{
-  if(!pendingRestore)return;autoSnapshot(true,'قبل از بازیابی');
+  if(!pendingRestore)return;
+  if(pendingRestore.images&&!pendingRestore.__imgd){const pr=pendingRestore;pr.__imgd=1;toast('در حال بازیابی عکس‌ها...');NIMG.restore(pr.images).then(()=>ACT['rs-apply']());return}autoSnapshot(true,'قبل از بازیابی');
   const base=window.__rsMode==='merge'?mergeData(S,pendingRestore.data):pendingRestore.data;base.timer=null;
   window.__restoring=true;stopRun();store.set(base);toast(`${ic('check',18)} بازیابی شد؛ برنامه دوباره باز می‌شه`);setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(base))}catch(e){}location.reload()},900)};
 
@@ -1959,6 +2255,7 @@ function updCardHtml(){
   const web=!NATIVE;
   return `<div class="ssec">${ic('download',15)}نسخه و به‌روزرسانی</div><div class="card">
    <div class="set-row"><div>نسخه‌ی برنامه<small>${NATIVE?'نسخه‌ی نصب‌شده (اپ)':'نسخه‌ی وب'} • ${BUILD_ID}</small></div><button class="btn small ghost" data-act="upd-check">بررسی</button></div>
+   ${togRow('انیمیشن ورود (چشم و کوه)','set.intro','وقتی برنامه باز می‌شه نمایش بده')}
    ${togRow('انیمیشن و حرکت نرم','set.motion','اگه گوشیت کند شد یا حرکت اذیتت می‌کنه خاموشش کن')}
    ${togRow('بررسی خودکار آپدیت','set.autoUpdate',web?'نسخه‌ی وب خودش به‌روز می‌شه':'هر بار که اپ رو باز می‌کنی')}
    <p class="sm muted" style="margin:10px 2px 0;line-height:1.9">${web?'روی نسخه‌ی وب، بعد از آپدیت گیت‌هاب با یک بار بستن و باز کردن صفحه، نسخه‌ی جدید میاد.':'تغییرهای ظاهر و ویژگی‌ها خودکار دانلود و با باز شدن بعدی اعمال می‌شن. نسخه‌ی کامل اپ هم اگه آماده شد خبرت می‌کنیم.'}</p></div>`;
