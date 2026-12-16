@@ -102,7 +102,7 @@ const KEY='dorsino-v1';let mem=null;
 const store={get(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):mem}catch(e){return mem}},set(v){mem=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
 const THEMES=[{id:'night',n:'شب',c:['#0e1116','#1e232c','#8fc1a4']},{id:'day',n:'روز',c:['#eef0f3','#ffffff','#2f6f57']},{id:'ocean',n:'اقیانوس',c:['#0b141d','#192838','#7db3d8']},{id:'amber',n:'کهربا',c:['#121110','#24221f','#d6a863']},{id:'forest',n:'جنگل',c:['#0d1410','#1b271f','#9cc58a']},{id:'sunset',n:'غروب',c:['#17111a','#281f2d','#d79aa0']},{id:'ruby',n:'یاقوت',c:['#150a0e','#2d1620','#ff6f8e'],lock:1},{id:'aurora',n:'شفق قطبی',c:['#070d1c','#162345','#5ef0cf'],lock:1},{id:'goldnight',n:'نیمه‌شب طلایی',c:['#0b0a07','#211c10','#ffcb52'],lock:1}];
 const FONTS=[{id:'IRANSansX',n:'ایران‌سنس ایکس',local:1,t:'IRANSansX'},{id:'Peyda',n:'پیدا',local:1,t:'Peyda'},{id:'Doran',n:'دوران',local:1,t:'Doran'},{id:'Plasma',n:'پلاسما (تزئینی)',local:1,t:'Plasma'},{id:'Vazirmatn',n:'وزیرمتن',g:'Vazirmatn:wght@400;500;700;800'},{id:'Tajawal',n:'تجوال',g:'Tajawal:wght@400;500;700;800'},{id:'Noto Sans Arabic',n:'نوتو سنس',g:'Noto+Sans+Arabic:wght@400;500;700;800'},{id:'IBM Plex Sans Arabic',n:'آی‌بی‌ام پلکس',g:'IBM+Plex+Sans+Arabic:wght@400;500;700'},{id:'Noto Naskh Arabic',n:'نوتو نسخ',g:'Noto+Naskh+Arabic:wght@400;500;700'},{id:'system-ui',n:'فونت سیستم'}];
-const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],rw:{coins:0,box:{wood:0,silver:0,gold:0,legend:0},pity:0,opened:0,quotes:[],decos:[],themes:[],titles:[],title:'',boost:0,shield:0,sd:{},day:{},sm:{},hist:[],welcomed:false},weekly:{},missions:{},mseen:{},species:{},upd:null,xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
+const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],sheets:[],rw:{coins:0,box:{wood:0,silver:0,gold:0,legend:0},pity:0,opened:0,quotes:[],decos:[],themes:[],titles:[],title:'',boost:0,shield:0,sd:{},day:{},sm:{},hist:[],welcomed:false},weekly:{},missions:{},mseen:{},species:{},upd:null,xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
   reminder:{on:false,time:'19:00',last:''},
   set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true,widgets:true,motion:true,intro:true}};
 let S=(()=>{
@@ -128,6 +128,7 @@ let S=(()=>{
   ['sd','sm','day'].forEach(k=>{if(!s.rw[k]||typeof s.rw[k]!=='object')s.rw[k]={}});
   if(!s.rw.box||typeof s.rw.box!=='object')s.rw.box={};['wood','silver','gold','legend'].forEach(k=>s.rw.box[k]=+s.rw.box[k]||0);
   ['coins','pity','opened','boost','shield'].forEach(k=>s.rw[k]=Math.max(0,+s.rw[k]||0));
+  s.sheets=Array.isArray(s.sheets)?s.sheets:[];
   if(!s.ach||typeof s.ach!=='object')s.ach={};s.xp=+s.xp||0;
   return s})();
 function pad2(n){return String(n).padStart(2,'0')}
@@ -241,6 +242,7 @@ const ACH=[
  {id:'tree',i:'tree',t:'باغبان',d:'۱۰ درخت در باغ',f:a=>a.trees>=10},
  {id:'sub',i:'layers',t:'همه‌فن‌حریف',d:'۳ درس مختلف',f:a=>a.subjN>=3},
  {id:'box10',i:'gift',t:'جعبه‌باز',d:'۱۰ جعبه باز کن',f:a=>S.rw.opened>=10},
+ {id:'sheet1',i:'target',t:'پاسخ‌برگ‌باز',d:'یه پاسخ‌برگ کامل بزن',f:a=>S.sheets.some(x=>(x.attempts||[]).some(y=>y.st==='done'))},
  {id:'note10',i:'note',t:'نکته‌نویس',d:'۱۰ نکته بنویس',f:a=>S.notes.length>=10},
  {id:'legend',i:'crown',t:'اسطوره‌ی باغ',d:'یک درخت افسانه‌ای',f:a=>S.rare.some(r=>String(r.kind).startsWith('leg_'))}
 ];
@@ -932,9 +934,9 @@ ACT['exam-save']=()=>{clearErr();const t=$('#ex-t').value.trim(),d=$('#ex-d').va
 
 /* ====================== LEARN ====================== */
 function learnActs(){
-  $('#learn-act').innerHTML=learnTab==='cards'?`<button class="ib" data-act="card-bulk" aria-label="افزودن دسته‌ای">${ic('layers',19)}</button><button class="ib on" data-act="card-add" aria-label="کارت جدید">${ic('plus',20)}</button>`:learnTab==='tests'?`<button class="ib on" data-act="test-add" aria-label="آزمون جدید">${ic('plus',20)}</button>`:`<button class="ib on" data-act="note-add" aria-label="یادداشت جدید">${ic('plus',20)}</button>`;
+  $('#learn-act').innerHTML=learnTab==='cards'?`<button class="ib" data-act="card-bulk" aria-label="افزودن دسته‌ای">${ic('layers',19)}</button><button class="ib on" data-act="card-add" aria-label="کارت جدید">${ic('plus',20)}</button>`:learnTab==='tests'?`<button class="ib on" data-act="test-add" aria-label="آزمون جدید">${ic('plus',20)}</button>`:learnTab==='sheets'?`<button class="ib on" data-act="sh-new" aria-label="پاسخ‌برگ جدید">${ic('plus',20)}</button>`:`<button class="ib on" data-act="note-add" aria-label="یادداشت جدید">${ic('plus',20)}</button>`;
 }
-function renderLearn(){setSeg('learn-seg',learnTab);learnActs();$('#learn-body').innerHTML=learnTab==='cards'?cardsHtml():learnTab==='tests'?testsHtml():notesHtml()}
+function renderLearn(){setSeg('learn-seg',learnTab);learnActs();$('#learn-body').innerHTML=learnTab==='cards'?cardsHtml():learnTab==='tests'?testsHtml():learnTab==='sheets'?sheetsHtml():notesHtml()}
 const faRel=ts=>{const d=ts-Date.now();if(d<=0)return'الان';const m=Math.round(d/60000);if(m<60)return`${fa(m)} دقیقه دیگه`;const h=Math.round(m/60);if(h<24)return`${fa(h)} ساعت دیگه`;return`${fa(Math.round(h/24))} روز دیگه`};
 
 /* --- flashcards (spaced repetition) --- */
@@ -1950,7 +1952,7 @@ function nedCmd(c,v){const B=$('#ned-body');B.focus();document.execCommand('styl
   else if(c==='ul')document.execCommand('insertUnorderedList');else if(c==='ol')document.execCommand('insertOrderedList');
   else if(c==='clr')document.execCommand('removeFormat');else if(c==='fc')document.execCommand('foreColor',false,v);
   ned.dirty=true}
-function nedOpen(id){ned=nedState(id);nedBuild();const e=nedEl();e.classList.add('on');document.body.classList.add('noscroll')}
+function nedOpen(id,pre){ned=nedState(id);if(pre)Object.assign(ned,pre,{dirty:true});nedBuild();const e=nedEl();e.classList.add('on');document.body.classList.add('noscroll')}
 function nedClose(force){
   if(!force&&ned&&(ned.dirty||(ned.added||[]).length)){sheet(`<h2>ذخیره کنم؟</h2><p class="s">تغییراتت هنوز ذخیره نشده.</p><div class="row"><button class="btn ghost" data-act="nt-discard">دور بریز</button><button class="btn" data-act="nt-save">ذخیره</button></div>`);return}
   const e=$('#ned');if(e){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.innerHTML=''},300)}document.body.classList.remove('noscroll');ned=null}
@@ -2111,8 +2113,194 @@ function introStart(){
   window.__introFinish=finish;
   raf=requestAnimationFrame(frame)}
 
+/* ====================== ANSWER SHEETS (پاسخ‌برگ) ====================== */
+Object.assign(ICO,{
+ shedit:'<path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L9 18z"/>',
+ shflag:'<path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/>',
+ shkey:'<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M17 12v3M20 12v2.5"/>',
+ shpause:'<path d="M9 5v14M15 5v14"/>',
+ shsheet:'<rect x="5" y="3.5" width="14" height="17" rx="3"/><circle cx="9" cy="9" r="1.3"/><circle cx="13" cy="9" r="1.3"/><circle cx="9" cy="14" r="1.3"/><circle cx="13" cy="14" r="1.3"/>'});
+const shAll=()=>S.sheets||(S.sheets=[]);
+const shGet=id=>shAll().find(x=>String(x.id)===String(id));
+const shEn=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const shNum=v=>{const n=parseInt(shEn(v),10);return isFinite(n)?n:0};
+const shClock=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,p=x=>String(x).padStart(2,'0');return fa(h?`${h}:${p(m)}:${p(s)}`:`${p(m)}:${p(s)}`)};
+const shAtts=sh=>sh.attempts||(sh.attempts=[]);
+const shRunning=sh=>shAtts(sh).find(a=>a.st==='run'||a.st==='pause');
+const shElapsed=at=>(at.acc||0)+(at.st==='run'?(Date.now()-at.since)/1000:0);
+const shIdx=(sh,at)=>at&&at.only?at.only.filter(q=>q<sh.n):Array.from({length:sh.n},(_,i)=>i);
+function shScore(sh,at){
+  const ix=shIdx(sh,at);let c=0,w=0,b=0,u=0,f=0;
+  ix.forEach(q=>{const a=at.ans[q]||0,k=(sh.key||[])[q]||0;if(at.fl&&at.fl[q])f++;if(!a)b++;else if(!k)u++;else if(a===k)c++;else w++});
+  const tot=ix.length,graded=c+w,neg=sh.neg?w/Math.max(1,sh.opts-1):0,net=c-neg;
+  return{c,w,b,u,f,tot,graded,net,pct:tot?Math.max(-100,net/tot*100):0,raw:tot?c/tot*100:0}}
+const shKeyFull=sh=>{const k=sh.key||[];for(let q=0;q<sh.n;q++)if(!k[q])return false;return true};
+const shKeyHas=sh=>(sh.key||[]).some(Boolean);
+let shV=null,shTk=0,shSv=0,shForm=null;
+const shSaveSoon=()=>{clearTimeout(shSv);shSv=setTimeout(save,350)};
+function shNormalize(sh){const n=sh.n;['key'].forEach(k=>{sh[k]=(sh[k]||[]).slice(0,n);while(sh[k].length<n)sh[k].push(0)});
+  shAtts(sh).forEach(a=>{['ans','fl','times'].forEach(k=>{a[k]=(a[k]||[]).slice(0,n);while(a[k].length<n)a[k].push(0)})})}
+function shCheckExpired(){let ch=0;shAll().forEach(sh=>{const a=shRunning(sh);if(a&&sh.mode==='timed'&&a.st==='run'&&shElapsed(a)>=sh.limit*60){shDone(sh,a,true,true);ch=1}});return ch}
+/* ---------- list tab ---------- */
+function shCard(sh){
+  const at=shAtts(sh),run=shRunning(sh),done=at.filter(a=>a.st==='done'),last=done[done.length-1],sc=last&&shKeyHas(sh)?shScore(sh,last):null;
+  const best=done.length&&shKeyHas(sh)?Math.max(...done.map(a=>shScore(sh,a).pct)):null;
+  return `<div class="card shc" data-act="sh-open" data-id="${sh.id}">
+   <div class="shc-t"><div class="shc-n"><b>${esc(sh.name)}</b><small>${sh.subj?`<i class="dot" style="background:${col(sh.subj)}"></i>${esc(sh.subj)}`:''}${sh.topic?` • ${esc(sh.topic)}`:''}</small></div>
+    <span class="shb ${sh.mode}">${sh.mode==='timed'?ic('timer',13)+' '+fa(sh.limit)+' دقیقه':'آزاد'}</span></div>
+   <div class="shc-m"><span>${fa(sh.n)} تست</span><span>${fa(sh.opts)} گزینه‌ای</span>${sh.start>1?`<span>از تست ${fa(sh.start)}</span>`:''}${sh.neg?'<span>نمره‌ی منفی</span>':''}<span>${fa(done.length)} بار زده</span></div>
+   ${run?`<div class="shrun">${ic('timer',15)} یه پاسخ‌برگ نیمه‌کاره داری • ${fa(shScoreAns(run))} از ${fa(shIdx(sh,run).length)} تست زده</div>`:''}
+   ${sc?`<div class="shres"><div class="shpct" style="--p:${Math.max(0,sc.pct)}">${fa(Math.round(sc.pct))}٪</div><div class="shst"><span class="ok">${fa(sc.c)} درست</span><span class="bad">${fa(sc.w)} غلط</span><span class="nz">${fa(sc.b)} نزده</span></div>${best!==null&&done.length>1?`<small>بهترین: ${fa(Math.round(best))}٪</small>`:''}</div>`:done.length?`<p class="sm muted" style="margin:8px 0 0">${ic('shkey',14)} برای دیدن نتیجه، کلید جواب‌ها رو وارد کن.</p>`:''}
+   <div class="row" style="margin-top:12px;gap:8px"><button class="btn" data-act="sh-start" data-id="${sh.id}">${run?'ادامه بده':done.length?'دوباره بزن':'شروع'}</button></div></div>`}
+const shScoreAns=at=>(at.ans||[]).filter(Boolean).length;
+function sheetsHtml(){
+  const A=shAll();
+  if(!A.length)return `<div class="card tint">${empty('shsheet','پاسخ‌برگ نداری','جواب تست‌ها رو اینجا بزن تا کتاب تستت تمیز بمونه و هر وقت خواستی دوباره بتونی همون تست‌ها رو بزنی. می‌تونی زماندار هم بزنی.',['پاسخ‌برگ جدید','sh-new'])}</div>`;
+  const done=A.flatMap(s=>shAtts(s).filter(a=>a.st==='done').map(a=>({s,a}))),totalQ=done.reduce((n,x)=>n+shIdx(x.s,x.a).length,0);
+  const graded=done.filter(x=>shKeyHas(x.s)),avg=graded.length?graded.reduce((n,x)=>n+Math.max(0,shScore(x.s,x.a).pct),0)/graded.length:null;
+  return `<div class="kpis"><div class="kpi"><span>تست زده‌شده</span><b>${fa(totalQ)}</b></div><div class="kpi"><span>میانگین نمره</span><b>${avg===null?'—':fa(Math.round(avg))+'٪'}</b></div></div>`+A.slice().sort((a,b)=>((shRunning(b)?1:0)-(shRunning(a)?1:0))||(b.upd||b.id)-(a.upd||a.id)).map(shCard).join('')}
+/* ---------- create / edit form ---------- */
+function shFormOpen(id){
+  const b=id?shGet(id):null;
+  shForm=b?{id:b.id,name:b.name,subj:b.subj,topic:b.topic||'',book:b.book||'',page:b.page||'',n:b.n,start:b.start,opts:b.opts,mode:b.mode,limit:b.limit,neg:!!b.neg}:{id:null,name:'',subj:(typeof subj!=='undefined'&&subj)||S.subjects[0]||'',topic:'',book:'',page:'',n:20,start:1,opts:4,mode:'free',limit:30,neg:false};
+  const f=shForm,tops=[...new Set(shAll().map(s=>s.topic).filter(Boolean))];
+  sheet(`<h2>${b?'ویرایش پاسخ‌برگ':'پاسخ‌برگ جدید'}</h2>
+  <label class="lb">درس</label><select class="tx" id="sf-subj">${subjOpts(f.subj)}</select>
+  <label class="lb">مبحث</label><input class="tx" id="sf-topic" list="sf-dl" value="${esc(f.topic)}" placeholder="مثلاً مشتق، فصل ۳..."><datalist id="sf-dl">${tops.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  <div class="ngrid"><div><label class="lb">تعداد تست</label><input class="tx" id="sf-n" inputmode="numeric" value="${f.n}"></div><div><label class="lb">شماره‌ی اولین تست</label><input class="tx" id="sf-start" inputmode="numeric" value="${f.start}"></div></div>
+  <div class="fbar" style="flex-wrap:wrap;margin:8px 0 0">${[10,15,20,25,30,45,60,100].map(v=>`<button class="chip" data-act="sf-n" data-v="${v}">${fa(v)}</button>`).join('')}</div>
+  <label class="lb">تعداد گزینه‌ها</label><div class="seg" id="sf-opts">${[3,4,5].map(v=>`<button data-act="sf-opt" data-v="${v}" class="${f.opts===v?'on':''}">${fa(v)} گزینه‌ای</button>`).join('')}</div>
+  <label class="lb">نوع تست</label><div class="seg" id="sf-mode"><button data-act="sf-mode" data-v="free" class="${f.mode==='free'?'on':''}">آزاد (بدون زمان)</button><button data-act="sf-mode" data-v="timed" class="${f.mode==='timed'?'on':''}">زماندار</button></div>
+  <div id="sf-timed" style="${f.mode==='timed'?'':'display:none'}"><label class="lb">زمان (دقیقه)</label><input class="tx" id="sf-limit" inputmode="numeric" value="${f.limit}"><div class="fbar" style="flex-wrap:wrap;margin:8px 0 0">${[10,20,30,45,60,90,120,180].map(v=>`<button class="chip" data-act="sf-lim" data-v="${v}">${fa(v)}</button>`).join('')}</div><p class="sm muted" id="sf-pace" style="margin:8px 2px 0"></p></div>
+  <label class="lb">نام پاسخ‌برگ (اختیاری)</label><input class="tx" id="sf-name" value="${esc(f.name)}" placeholder="اگه خالی بذاری خودش اسم می‌ذاره">
+  <div class="ngrid"><div><label class="lb">منبع / کتاب تست</label><input class="tx" id="sf-book" value="${esc(f.book)}" placeholder="اختیاری"></div><div><label class="lb">صفحه‌ها</label><input class="tx" id="sf-page" value="${esc(f.page)}" placeholder="مثلاً ۴۲ تا ۵۰"></div></div>
+  <div class="row" style="margin:14px 0 4px;gap:10px"><button class="chip ${f.neg?'on':''}" id="sf-neg" data-act="sf-neg">نمره‌ی منفی (هر غلط = ۱ تقسیم بر تعداد گزینه‌ها منهای ۱)</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-act="sheet-close">انصراف</button><button class="btn" data-act="sh-save">${b?'ذخیره':'ساخت پاسخ‌برگ'}</button></div>`);
+  shPace()}
+function shPace(){const p=$('#sf-pace');if(!p)return;const n=shNum($('#sf-n').value),m=shNum($('#sf-limit').value);p.textContent=n&&m?`میانگین ${fa(Math.round(m*60/n))} ثانیه برای هر تست`:''}
+document.addEventListener('input',e=>{if(e.target.id==='sf-n'||e.target.id==='sf-limit')shPace()});
+ACT['sh-new']=()=>shFormOpen();
+ACT['sf-n']=a=>{$('#sf-n').value=a.dataset.v;shPace()};ACT['sf-lim']=a=>{$('#sf-limit').value=a.dataset.v;shPace()};
+ACT['sf-opt']=a=>{shForm.opts=+a.dataset.v;$$('#sf-opts button').forEach(b=>b.classList.toggle('on',b===a))};
+ACT['sf-mode']=a=>{shForm.mode=a.dataset.v;$$('#sf-mode button').forEach(b=>b.classList.toggle('on',b===a));$('#sf-timed').style.display=shForm.mode==='timed'?'':'none';if(shForm.mode==='timed'&&!shForm.negTouched){shForm.neg=true;$('#sf-neg').classList.add('on')}shPace()};
+ACT['sf-neg']=a=>{shForm.neg=!shForm.neg;shForm.negTouched=true;a.classList.toggle('on',shForm.neg)};
+ACT['sh-save']=()=>{
+  const f=shForm,n=Math.min(300,Math.max(1,shNum($('#sf-n').value)||0)),start=Math.max(1,shNum($('#sf-start').value)||1),lim=Math.max(1,shNum($('#sf-limit').value)||30);
+  if(!$('#sf-n').value.trim()||!n){toast('تعداد تست رو بنویس');return}
+  const subj_=$('#sf-subj').value,topic=$('#sf-topic').value.trim(),name=$('#sf-name').value.trim()||[subj_,topic].filter(Boolean).join(' – ')||'پاسخ‌برگ',now=Date.now();
+  const o={name,subj:subj_,topic,book:$('#sf-book').value.trim(),page:$('#sf-page').value.trim(),n,start,opts:f.opts,mode:f.mode,limit:lim,neg:f.neg,upd:now};
+  if(f.id){const sh=shGet(f.id);Object.assign(sh,o);shNormalize(sh)}else{const sh=Object.assign({id:now,created:now,key:Array(n).fill(0),attempts:[]},o);shAll().push(sh)}
+  save();closeSheet();renderAll();toast(`${ic('check',18)} پاسخ‌برگ ذخیره شد`)};
+ACT['sh-del']=a=>{const i=shAll().findIndex(x=>String(x.id)===a.dataset.id);if(i<0)return;const [rm]=shAll().splice(i,1);save();shClose(true);renderAll();toast('پاسخ‌برگ حذف شد','بازگردانی',()=>{shAll().push(rm);save();renderAll()})};
+/* ---------- overlay ---------- */
+function shEl(){let e=$('#ans');if(!e){e=document.createElement('div');e.id='ans';document.body.appendChild(e)}return e}
+function shShow(v){shV=Object.assign({view:'detail',f:'all'},shV||{},v);shRender();const e=shEl();e.classList.add('on');document.body.classList.add('noscroll');if(shV.view==='answer'){lock();shTickStart()}else shTickStop()}
+function shClose(force){shTickStop();const e=$('#ans');if(e){e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.innerHTML=''},320)}document.body.classList.remove('noscroll');shV=null;clearTimeout(shSv);save();if(!run)unlock();if(!force)renderAll()}
+function shTickStart(){shTickStop();shTk=setInterval(shTick,500);shTick()}
+function shTickStop(){clearInterval(shTk);shTk=0}
+function shTick(){
+  if(!shV||shV.view!=='answer'){return}const sh=shGet(shV.id),at=sh&&shAtts(sh).find(a=>a.id===shV.at);if(!at)return;
+  const el=shElapsed(at),c=$('#sh-clock');if(!c)return;
+  if(sh.mode==='timed'){const rem=sh.limit*60-el;c.textContent=shClock(rem);c.classList.toggle('warn',rem<=300&&rem>60);c.classList.toggle('bad',rem<=60);
+    const left=shIdx(sh,at).length-shScoreAns(at),p=$('#sh-pace');if(p)p.textContent=left>0&&rem>0?`${fa(Math.round(rem/left))} ثانیه برای هر تست مونده`:'';
+    if(at.st==='run'){if(rem<=300&&!at.w5){at.w5=1;beep();toast(`${ic('timer',18)} ۵ دقیقه مونده`)}if(rem<=60&&!at.w1){at.w1=1;beep();toast(`${ic('timer',18)} یک دقیقه مونده`)}if(rem<=0){shDone(sh,at,true)}}}
+  else c.textContent=shClock(el)}
+function shRender(){
+  const e=shEl(),sh=shGet(shV.id);if(!sh){shClose();return}
+  e.className=(e.classList.contains('on')?'on ':'')+'v-'+shV.view;
+  if(shV.view==='detail')e.innerHTML=shDetailHtml(sh);else if(shV.view==='answer')e.innerHTML=shAnswerHtml(sh);else if(shV.view==='result')e.innerHTML=shResultHtml(sh);else if(shV.view==='key')e.innerHTML=shKeyHtml(sh)}
+const shHead=(sh,title,extra)=>`<div class="ans-h"><button class="ib" data-act="sh-back" aria-label="بستن">${ic('x',20)}</button><div class="ans-t"><b>${esc(title||sh.name)}</b><small>${[sh.subj,sh.topic].filter(Boolean).map(esc).join(' • ')}</small></div>${extra||''}</div>`;
+function shRowsHtml(sh,ix,get,sel,flg){return ix.map(q=>{const a=get(q),f=flg?flg(q):0;return `<div class="qr${f?' fl':''}" id="qr${q}"><span class="qn">${fa(sh.start+q)}</span><div class="qo">${Array.from({length:sh.opts},(_,i)=>i+1).map(o=>`<button class="qb${a===o?' on':''}" data-act="${sel}" data-q="${q}" data-o="${o}">${fa(o)}</button>`).join('')}</div>${flg?`<button class="qf" data-act="sh-flag" data-q="${q}" aria-label="مشکوک">${ic('shflag',18)}</button>`:''}</div>`}).join('')}
+function shAnswerHtml(sh){
+  const at=shAtts(sh).find(a=>a.id===shV.at),ix=shIdx(sh,at);
+  return shHead(sh,'',`<div class="ans-clock" id="sh-clock">—</div><button class="ib" data-act="sh-pause" aria-label="مکث">${ic('shpause',18)}</button>`)+
+  `<div class="ans-bar"><i id="sh-pb" style="width:${shScoreAns(at)/ix.length*100}%"></i></div><div class="ans-sub"><span id="sh-cnt">${fa(shScoreAns(at))} از ${fa(ix.length)}</span><span id="sh-fl">${ic('shflag',13)} ${fa(at.fl.filter(Boolean).length)}</span>${sh.mode==='timed'?'<span id="sh-pace"></span>':''}</div>
+  <div class="ans-b" id="ans-list">${shRowsHtml(sh,ix,q=>at.ans[q],'sh-pick',q=>at.fl[q])}<div style="height:90px"></div></div>
+  <div class="ans-f"><button class="btn" data-act="sh-finish">پایان و تصحیح</button></div>
+  <div class="ans-pause" id="ans-pause" style="display:${at.st==='pause'?'flex':'none'}"><div><b>مکث کردی</b><p>زمان متوقف شده.</p><button class="btn" data-act="sh-pause">ادامه بده</button></div></div>`}
+ACT['sh-pick']=a=>{
+  const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at);if(!at||at.st!=='run')return;
+  const q=+a.dataset.q,o=+a.dataset.o,now=Date.now(),dt=(now-(at.lastTap||at.since))/1000;at.times[q]=(at.times[q]||0)+Math.min(300,Math.max(0,dt));at.lastTap=now;
+  at.ans[q]=at.ans[q]===o?0:o;
+  $$('#qr'+q+' .qb').forEach(b=>b.classList.toggle('on',+b.dataset.o===at.ans[q]));
+  const ix=shIdx(sh,at),n=shScoreAns(at);$('#sh-cnt').textContent=`${fa(n)} از ${fa(ix.length)}`;$('#sh-pb').style.width=(n/ix.length*100)+'%';
+  if(S.set.vibrate&&navigator.vibrate)navigator.vibrate(8);
+  const r=$('#qr'+q).getBoundingClientRect();if(at.ans[q]&&r.bottom>innerHeight*.7)$('#ans-list').scrollBy({top:r.height*2.2,behavior:'smooth'});
+  shSaveSoon()};
+ACT['sh-flag']=a=>{const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at);if(!at||at.st!=='run')return;const q=+a.dataset.q;at.fl[q]=at.fl[q]?0:1;$('#qr'+q).classList.toggle('fl',!!at.fl[q]);$('#sh-fl').innerHTML=`${ic('shflag',13)} ${fa(at.fl.filter(Boolean).length)}`;shSaveSoon()};
+ACT['sh-pause']=()=>{const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at);if(!at)return;
+  if(at.st==='run'){at.acc=shElapsed(at);at.st='pause'}else if(at.st==='pause'){at.st='run';at.since=Date.now();at.lastTap=Date.now()}
+  const p=$('#ans-pause');if(p)p.style.display=at.st==='pause'?'flex':'none';save();shTick()};
+ACT['sh-back']=()=>{const v=shV&&shV.view;if(v==='answer'){const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at);if(at&&at.st==='run'){at.acc=shElapsed(at);at.st='pause'}save();shShow({view:'detail'})}else if(v==='result'||v==='key')shShow({view:'detail'});else shClose()};
+ACT['sh-open']=a=>{shV=null;shShow({id:a.dataset.id,view:'detail'})};
+function shStart(sh,only){
+  const now=Date.now(),at={id:now,ts:now,st:'run',since:now,acc:0,lastTap:now,only:only||null,ans:Array(sh.n).fill(0),fl:Array(sh.n).fill(0),times:Array(sh.n).fill(0)};
+  shAtts(sh).push(at);sh.upd=now;save();shV=null;shShow({id:sh.id,view:'answer',at:at.id})}
+ACT['sh-start']=a=>{const sh=shGet(a.dataset.id),run=shRunning(sh);
+  if(run){sheet(`<h2>پاسخ‌برگ نیمه‌کاره داری</h2><p class="s">می‌خوای ادامه بدی یا از نو شروع کنی؟ (از نو یعنی پاسخ‌های قبلی کنار گذاشته می‌شه)</p><div class="row"><button class="btn ghost" data-act="sh-restart" data-id="${sh.id}">از نو</button><button class="btn" data-act="sh-resume" data-id="${sh.id}">ادامه بده</button></div>`);return}
+  shStart(sh)};
+ACT['sh-resume']=a=>{closeSheet();const sh=shGet(a.dataset.id),at=shRunning(sh);if(at.st==='pause'){at.st='run';at.since=Date.now();at.lastTap=Date.now()}shV=null;shShow({id:sh.id,view:'answer',at:at.id})};
+ACT['sh-restart']=a=>{closeSheet();const sh=shGet(a.dataset.id);sh.attempts=shAtts(sh).filter(x=>x.st==='done');shStart(sh)};
+ACT['sh-again']=a=>shStart(shGet(shV.id));
+ACT['sh-wrong']=()=>{const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at),ix=shIdx(sh,at).filter(q=>{const an=at.ans[q],k=sh.key[q];return !an||(k&&an!==k)});if(!ix.length){toast('همه‌ی تست‌ها درست بودن!');return}shStart(sh,ix)};
+ACT['sh-finish']=()=>{const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at),b=shIdx(sh,at).length-shScoreAns(at);
+  if(b>0){sheet(`<h2>${fa(b)} تست نزدی</h2><p class="s">مطمئنی می‌خوای تموم کنی؟</p><div class="row"><button class="btn ghost" data-act="sheet-close">برگرد</button><button class="btn" data-act="sh-finish2">پایان</button></div>`);return}shDone(sh,at,false)};
+ACT['sh-finish2']=()=>{closeSheet();const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at);shDone(sh,at,false)};
+function shDone(sh,at,auto,silent){
+  if(at.st==='done')return;at.dur=Math.min(shElapsed(at),sh.mode==='timed'?sh.limit*60:1e9);at.st='done';at.end=Date.now();
+  const sc=shScore(sh,at);
+  if(shKeyHas(sh)||true){const tot=sc.tot;S.tests.push({id:Date.now(),subj:sh.subj,count:tot,correct:sc.c,wrong:sc.w,blank:sc.b,minutes:Math.max(1,Math.round(at.dur/60)),note:'از پاسخ‌برگ: '+sh.name,ts:Date.now(),sheet:sh.id,att:at.id});at.logged=1}
+  rwOnSheet(sh,at,sc);save();
+  if(silent)return;
+  if(auto){toast(`${ic('timer',18)} زمان تموم شد`);beep()}
+  shShow({id:sh.id,view:'result',at:at.id});rwFlush()}
+function rwOnSheet(sh,at,sc){const rw=S.rw,n=sc.tot,c=Math.max(3,Math.round(n/4)+(sc.pct>=80?5:0));rw.coins+=c;rwPend.push({m:`${ic('coin',18)} +${fa(c)} سکه از پاسخ‌برگ`});if(n>=15&&Math.random()<.5)rwGive(sc.pct>=80&&n>=30?'silver':'wood',1,'پاسخ‌برگ')}
+/* ---------- detail ---------- */
+function shDetailHtml(sh){
+  const at=shAtts(sh),run=shRunning(sh),done=at.filter(a=>a.st==='done'),hasKey=shKeyHas(sh);
+  const sc=done.map(a=>({a,s:shScore(sh,a)})),best=hasKey&&sc.length?Math.max(...sc.map(x=>x.s.pct)):null,avg=hasKey&&sc.length?sc.reduce((n,x)=>n+x.s.pct,0)/sc.length:null;
+  return shHead(sh,'',`<button class="ib" data-act="sh-edit" data-id="${sh.id}" aria-label="ویرایش">${ic('shedit',18)}</button>`)+`<div class="ans-b" style="padding:14px 16px">
+   <div class="card tint"><div class="shc-m" style="margin:0"><span>${fa(sh.n)} تست</span><span>${fa(sh.opts)} گزینه‌ای</span>${sh.mode==='timed'?`<span>${ic('timer',12)} ${fa(sh.limit)} دقیقه</span>`:'<span>آزاد</span>'}${sh.neg?'<span>نمره‌ی منفی</span>':''}${sh.book?`<span>${esc(sh.book)}</span>`:''}${sh.page?`<span>ص ${esc(sh.page)}</span>`:''}</div>
+    ${hasKey&&sc.length?`<div class="kpis" style="margin:12px 0 0"><div class="kpi"><span>بهترین</span><b>${fa(Math.round(best))}٪</b></div><div class="kpi"><span>میانگین</span><b>${fa(Math.round(avg))}٪</b></div></div>`:''}</div>
+   <button class="btn" data-act="sh-start" data-id="${sh.id}" style="margin-bottom:10px">${run?'ادامه‌ی پاسخ‌برگ':done.length?'دوباره بزن (پاسخ‌برگ خالی)':'شروع'}</button>
+   <button class="btn ghost" data-act="sh-key">${ic('shkey',18)}${shKeyFull(sh)?'ویرایش کلید جواب‌ها':hasKey?'تکمیل کلید جواب‌ها':'وارد کردن کلید جواب‌ها'}</button>
+   ${sc.length>1?`<div class="card" style="margin-top:12px"><h3>روند پیشرفت</h3><div class="shtrend">${sc.slice(-12).map(x=>`<div><i style="height:${Math.max(4,Math.min(100,x.s.pct))}%"></i><small>${hasKey?fa(Math.round(x.s.pct)):''}</small></div>`).join('')}</div></div>`:''}
+   <div class="ssec">${ic('history',15)}دفعه‌های قبل</div>
+   ${sc.length?sc.slice().reverse().map(x=>`<button class="card shatt" data-act="sh-res" data-at="${x.a.id}"><div><b>${fmtDate(x.a.end||x.a.ts)}</b><small>${fa(x.s.c)} درست • ${fa(x.s.w)} غلط • ${fa(x.s.b)} نزده • ${shClock(x.a.dur||0)}${x.a.only?' • فقط غلط‌ها':''}</small></div><div class="shpct sm" style="--p:${Math.max(0,x.s.pct)}">${hasKey?fa(Math.round(x.s.pct))+'٪':'—'}</div></button>`).join(''):`<div class="card"><p class="p" style="text-align:center;margin:6px 0">هنوز هیچ دفعه‌ای نزدی.</p></div>`}
+   <button class="btn ghost danger" style="margin-top:14px" data-act="sh-del" data-id="${sh.id}">${ic('trash',17)}حذف این پاسخ‌برگ</button><div style="height:30px"></div></div>`}
+ACT['sh-edit']=a=>{closeSheet();shFormOpen(a.dataset.id)};
+ACT['sh-res']=a=>shShow({view:'result',at:+a.dataset.at,f:'all'});
+/* ---------- result ---------- */
+function shResultHtml(sh){
+  const at=shAtts(sh).find(a=>a.id===shV.at);if(!at)return shDetailHtml(sh);
+  const sc=shScore(sh,at),hasKey=shKeyHas(sh),ix=shIdx(sh,at),done=shAtts(sh).filter(a=>a.st==='done'),i=done.indexOf(at),prev=i>0?shScore(sh,done[i-1]):null,f=shV.f||'all';
+  const st=q=>{const an=at.ans[q],k=sh.key[q];return !an?'blank':!k?'unk':an===k?'ok':'bad'};
+  const rows=ix.filter(q=>f==='all'||(f==='bad'&&st(q)==='bad')||(f==='blank'&&st(q)==='blank')||(f==='fl'&&at.fl[q])||(f==='wrong'&&(st(q)==='bad'||st(q)==='blank'))).map(q=>{const s=st(q),an=at.ans[q],k=sh.key[q];
+    return `<div class="rr ${s}"><span class="qn">${fa(sh.start+q)}</span><div class="rrm"><span>${an?'جواب تو: <b>'+fa(an)+'</b>':'نزدی'}</span><span>${k?'کلید: <b>'+fa(k)+'</b>':'بدون کلید'}</span></div>${at.fl[q]?`<span class="rrf">${ic('shflag',15)}</span>`:''}<span class="rt">${fa(Math.round(at.times[q]||0))}ث</span>${s==='bad'||s==='blank'?`<button class="ib sm" data-act="sh-note" data-q="${q}" aria-label="نکته">${ic('note',16)}</button>`:''}<span class="rrs">${s==='ok'?ic('check',18):s==='bad'?ic('x',18):s==='blank'?'—':'؟'}</span></div>`}).join('');
+  const avgT=ix.length?(at.dur||0)/ix.length:0;
+  return shHead(sh,'نتیجه',`<button class="ib" data-act="sh-key" aria-label="کلید">${ic('shkey',18)}</button>`)+`<div class="ans-b" style="padding:14px 16px">
+   ${hasKey?`<div class="card tint shbig"><div class="shpct lg" style="--p:${Math.max(0,sc.pct)}">${fa(Math.round(sc.pct))}٪</div><div class="shbs"><div class="kpis" style="margin:0"><div class="kpi"><span>درست</span><b class="gc">${fa(sc.c)}</b></div><div class="kpi"><span>غلط</span><b class="rc">${fa(sc.w)}</b></div><div class="kpi"><span>نزده</span><b>${fa(sc.b)}</b></div></div></div></div>
+   <div class="card"><div class="shline"><span>درصد بدون نمره‌ی منفی</span><b>${fa(Math.round(sc.raw))}٪</b></div>${sh.neg?`<div class="shline"><span>نمره‌ی خالص (با منفی)</span><b>${fa(Math.round(sc.net*10)/10)} از ${fa(sc.tot)}</b></div>`:''}<div class="shline"><span>زمان کل</span><b>${shClock(at.dur||0)}</b></div><div class="shline"><span>میانگین هر تست</span><b>${fa(Math.round(avgT))} ثانیه</b></div>${prev?`<div class="shline"><span>نسبت به دفعه‌ی قبل</span><b class="${sc.pct>=prev.pct?'gc':'rc'}">${sc.pct>=prev.pct?'+':'−'}${fa(Math.abs(Math.round(sc.pct-prev.pct)))}٪</b></div>`:''}${sc.u?`<div class="shline"><span>بدون کلید</span><b>${fa(sc.u)} تست</b></div>`:''}</div>`
+   :`<div class="card tint">${empty('shkey','کلید جواب‌ها رو وارد کن','پاسخ‌هات ذخیره شد. با وارد کردن کلید، تصحیح و درصد حساب می‌شه.',['وارد کردن کلید','sh-key'])}</div>`}
+   <div class="fbar" style="flex-wrap:wrap">${[['all','همه'],['wrong','غلط و نزده'],['bad','غلط'],['blank','نزده'],['fl','مشکوک']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="sh-f" data-k="${k}">${l}</button>`).join('')}</div>
+   <div class="card" style="padding:4px 12px">${rows||'<p class="p" style="text-align:center">موردی نیست.</p>'}</div>
+   <div class="row" style="margin-top:14px;gap:10px"><button class="btn ghost" data-act="sh-again">دوباره بزن (خالی)</button>${hasKey?'<button class="btn" data-act="sh-wrong">فقط غلط‌ها و نزده‌ها</button>':''}</div><div style="height:30px"></div></div>`}
+ACT['sh-f']=a=>{shV.f=a.dataset.k;shRender()};
+ACT['sh-note']=a=>{const sh=shGet(shV.id),at=shAtts(sh).find(x=>x.id===shV.at),q=+a.dataset.q;shClose(true);learnTab='notes';go('learn');
+  nedOpen(null,{kind:'test',subj:sh.subj,topic:sh.topic||'',testNo:String(sh.start+q),page:sh.page||'',book:sh.book||'',reason:at.ans[q]?'':'حدس غلط',title:''})};
+/* ---------- key ---------- */
+function shKeyHtml(sh){
+  return shHead(sh,'کلید جواب‌ها')+`<div class="ans-b" style="padding:12px 16px"><div class="card tint"><label class="lb" style="margin-top:0">یه‌جا بچسبون (مثلاً ۱۳۲۴۱۲۳۴...)</label><textarea class="tx" id="sk-paste" rows="2" placeholder="جواب‌ها رو پشت سر هم یا با فاصله بنویس"></textarea><button class="btn ghost" style="margin-top:8px" data-act="sk-apply">اعمال روی کلید</button><p class="sm muted" id="sk-info" style="margin:8px 2px 0"></p></div>
+   <div class="card" style="padding:0" id="sk-list">${shRowsHtml(sh,Array.from({length:sh.n},(_,i)=>i),q=>sh.key[q],'sk-pick')}</div><div style="height:90px"></div></div><div class="ans-f"><button class="btn" data-act="sk-save">ذخیره‌ی کلید</button></div>`}
+ACT['sh-key']=()=>shShow({view:'key'});
+ACT['sk-pick']=a=>{const sh=shGet(shV.id),q=+a.dataset.q,o=+a.dataset.o;sh.key[q]=sh.key[q]===o?0:o;$$('#qr'+q+' .qb').forEach(b=>b.classList.toggle('on',+b.dataset.o===sh.key[q]));shSaveSoon()};
+ACT['sk-apply']=()=>{const sh=shGet(shV.id),t=shEn($('#sk-paste').value).replace(/[^0-9]/g,''),d=t.split('').map(Number).filter(x=>x>=1&&x<=sh.opts);if(!d.length){$('#sk-info').textContent='عددی بین ۱ و '+fa(sh.opts)+' پیدا نشد.';return}
+  d.slice(0,sh.n).forEach((v,i)=>{sh.key[i]=v});save();$('#sk-info').textContent=`${fa(Math.min(d.length,sh.n))} جواب ثبت شد${d.length>sh.n?` (${fa(d.length-sh.n)} تای اضافی نادیده گرفته شد)`:d.length<sh.n?` (${fa(sh.n-d.length)} تا هنوز خالیه)`:''}`;
+  $('#sk-list').innerHTML=shRowsHtml(sh,Array.from({length:sh.n},(_,i)=>i),q=>sh.key[q],'sk-pick')};
+ACT['sk-save']=()=>{save();const back=shAtts(shGet(shV.id)).filter(a=>a.st==='done').pop();toast(`${ic('check',18)} کلید ذخیره شد`);if(back)shShow({view:'result',at:back.id});else shShow({view:'detail'})};
+
 /* ====================== boot ====================== */
-rwShieldCheck();rwWelcome();
+shCheckExpired();rwShieldCheck();rwWelcome();
 hydrate();applyTheme();applyFont();applyScene();updAmbUI();
 moInit();introStart();
 $('#quote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
@@ -2120,7 +2308,7 @@ renderAll();
 if(run){clearInterval(tick);tick=setInterval(drawClock,250);lock()}
 ensureChannels().then(()=>schedDaily());
 if(!S.onboarded&&!S.logs.length)onboard();
-if(APP){try{APP.addListener('backButton',()=>{if($('#review').classList.contains('on')){ACT['rv-close']();return}if($('#nlb')&&$('#nlb').classList.contains('on')){ACT['nlb-x']();return}if($('#ned')&&$('#ned').classList.contains('on')&&!$('#sheet').classList.contains('on')){nedClose(false);return}if($('#rwo')&&$('#rwo').classList.contains('on')){rwClose();return}if($('#sheet').classList.contains('on')&&sheetDismiss){closeSheet();return}if(roomOn){closeRoom();return}if(curView!=='home'){go('home');return}APP.minimizeApp()})}catch(e){}}
+if(APP){try{APP.addListener('backButton',()=>{if($('#review').classList.contains('on')){ACT['rv-close']();return}if($('#nlb')&&$('#nlb').classList.contains('on')){ACT['nlb-x']();return}if($('#ans')&&$('#ans').classList.contains('on')&&!$('#sheet').classList.contains('on')){ACT['sh-back']();return}if($('#ned')&&$('#ned').classList.contains('on')&&!$('#sheet').classList.contains('on')){nedClose(false);return}if($('#rwo')&&$('#rwo').classList.contains('on')){rwClose();return}if($('#sheet').classList.contains('on')&&sheetDismiss){closeSheet();return}if(roomOn){closeRoom();return}if(curView!=='home'){go('home');return}APP.minimizeApp()})}catch(e){}}
 if('serviceWorker' in navigator&&!NATIVE&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{})}).catch(()=>{});
@@ -2167,7 +2355,7 @@ async function askPersist(){try{if(navigator.storage&&navigator.storage.persist)
 function mergeData(cur,inc){
   const out=JSON.parse(JSON.stringify(cur));
   const uni=(k,key,pick)=>{out[k]=out[k]||[];const idx=new Map(out[k].map((x,i)=>[key(x),i]));(inc[k]||[]).forEach(x=>{const kk=key(x);if(!idx.has(kk)){idx.set(kk,out[k].length);out[k].push(x)}else if(pick){const i=idx.get(kk);if(pick(x,out[k][i]))out[k][i]=x}})};
-  uni('logs',x=>String(x.id||x.ts+':'+x.sec));uni('tests',x=>String(x.id||x.ts));uni('tasks',x=>String(x.id));uni('exams',x=>String(x.id));uni('notes',x=>String(x.id));
+  uni('logs',x=>String(x.id||x.ts+':'+x.sec));uni('tests',x=>String(x.id||x.ts));uni('tasks',x=>String(x.id));uni('exams',x=>String(x.id));uni('notes',x=>String(x.id));uni('sheets',x=>String(x.id));
   uni('flashcards',x=>String(x.id),(a,b)=>(a.reps||0)>(b.reps||0));uni('reviews',x=>x.ts+':'+(x.id||''));uni('flowers',x=>String(x.id));uni('rare',x=>String(x.id));uni('wilted',x=>String(x.id));
   out.subjects=[...new Set([...(out.subjects||[]),...(inc.subjects||[])])];
   out.weekly=Object.assign({},inc.weekly||{},out.weekly||{});
