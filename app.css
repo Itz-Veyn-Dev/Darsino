@@ -831,3 +831,7 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
 
 @keyframes wlsway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.4deg)}}
 .wl{animation:wlsway 3.6s ease-in-out infinite}
+
+.poster-btn{margin-bottom:12px;background:linear-gradient(135deg,#ffcb52,#ff9b5c);color:#2a1700;font-weight:800;box-shadow:0 10px 28px -10px rgba(255,170,60,.7)}
+.poster-img{width:100%;border-radius:18px;margin:6px 0 14px;display:block;box-shadow:0 14px 40px -12px rgba(0,0,0,.6)}
+.poster-wait{display:grid;place-items:center;padding:30px;color:var(--a);animation:plantFloat 1.6s ease-in-out infinite}

@@ -1,5 +1,5 @@
 /* Dorsino service worker: network-first so updates always show up; fonts are pre-cached for offline use */
-const V='dorsino-v12';
+const V='dorsino-v13';
 const FONTS=['IRANSansX-Light.woff2','IRANSansX-Medium.woff2','IRANSansX-DemiBold.woff2','IRANSansX-Bold.woff2','IRANSansX-ExtraBold.woff2','IRANSansX-Heavy.woff2','IRANSansX-Black.woff2','IRANSansX-ExtraBlack.woff2','Peyda-Medium.woff','Peyda-Bold.woff','Doran-Medium.woff','Doran-Bold.woff','Plasma-Circle-Dots.woff'].map(f=>'./fonts/'+f);
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>Promise.all(['./','./index.html','./app.js','./app.css','./manifest.webmanifest'].concat(FONTS).map(u=>c.add(u).catch(()=>{})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

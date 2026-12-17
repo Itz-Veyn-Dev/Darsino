@@ -104,7 +104,7 @@ const THEMES=[{id:'night',n:'شب',c:['#0e1116','#1e232c','#8fc1a4']},{id:'day',
 const FONTS=[{id:'IRANSansX',n:'ایران‌سنس ایکس',local:1,t:'IRANSansX'},{id:'Peyda',n:'پیدا',local:1,t:'Peyda'},{id:'Doran',n:'دوران',local:1,t:'Doran'},{id:'Plasma',n:'پلاسما (تزئینی)',local:1,t:'Plasma'},{id:'Vazirmatn',n:'وزیرمتن',g:'Vazirmatn:wght@400;500;700;800'},{id:'Tajawal',n:'تجوال',g:'Tajawal:wght@400;500;700;800'},{id:'Noto Sans Arabic',n:'نوتو سنس',g:'Noto+Sans+Arabic:wght@400;500;700;800'},{id:'IBM Plex Sans Arabic',n:'آی‌بی‌ام پلکس',g:'IBM+Plex+Sans+Arabic:wght@400;500;700'},{id:'Noto Naskh Arabic',n:'نوتو نسخ',g:'Noto+Naskh+Arabic:wght@400;500;700'},{id:'system-ui',n:'فونت سیستم'}];
 const DEF={name:'',subjects:['ریاضی','فیزیک','زبان انگلیسی','برنامه‌نویسی'],logs:[],tests:[],tasks:[],exams:[],notes:[],flashcards:[],reviews:[],flowers:[],rare:[],wilted:[],sheets:[],rw:{coins:0,box:{wood:0,silver:0,gold:0,legend:0},pity:0,opened:0,quotes:[],decos:[],themes:[],titles:[],title:'',boost:0,shield:0,sd:{},day:{},sm:{},hist:[],welcomed:false},weekly:{},missions:{},mseen:{},species:{},upd:null,xp:0,goal:120,theme:'night',font:'IRANSansX',lastBackup:0,nagUntil:0,ach:{},cycle:0,onboarded:false,tour:false,timer:null,curTask:null,asked:false,scene:'plain',
   reminder:{on:false,time:'19:00',last:''},
-  set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true,widgets:true,motion:true,intro:true}};
+  set:{focus:25,short:5,long:15,every:4,autoBreak:true,sound:true,vibrate:true,awake:true,amb:'off',notify:true,strict:false,autoUpdate:true,widgets:true,motion:true,intro:true,liveNotif:true}};
 let S=(()=>{
   let r=null;try{r=store.get()}catch(e){}
   const d=JSON.parse(JSON.stringify(DEF));if(!r||typeof r!=='object')return d;
@@ -402,7 +402,7 @@ ACT['sp-set']=a=>{S.species=S.species||{};S.species[a.dataset.s]=a.dataset.id;sa
 /* ---------- timer engine ---------- */
 let phase='focus',run=false,startTs=0,acc=0,subj=S.subjects[0],tick=null,wl=null;
 if(S.timer){phase=S.timer.phase||'focus';run=!!S.timer.run;startTs=S.timer.startTs||0;acc=S.timer.acc||0;if(S.subjects.includes(S.timer.subj))subj=S.timer.subj}
-const pt=()=>{S.timer={phase,run,startTs,acc,subj};save()};
+const pt=()=>{S.timer={phase,run,startTs,acc,subj};save();try{liveSync(true)}catch(e){}};
 const tgt=()=>phase==='free'?0:(phase==='focus'?(customMin||S.set.focus):phase==='short'?S.set.short:S.set.long)*60;
 const elapsed=()=>acc+(run?(Date.now()-startTs)/1000:0);
 const isBrk=()=>phase==='short'||phase==='long';
@@ -426,6 +426,7 @@ function drawPlant(e,T){
 }
 function clockText(e,T){const shown=T?Math.max(0,T-e):e;const m=Math.floor(shown/60),s=Math.floor(shown%60),h=Math.floor(m/60);return h?`${pad(h)}:${pad(m%60)}:${pad(s)}`:`${pad(m)}:${pad(s)}`}
 function drawClock(){
+  try{liveTick()}catch(e){}
   const e=elapsed(),T=tgt();
   if(run&&T&&e>=T){finish(true);return}
   const txt=clockText(e,T);
@@ -1337,6 +1338,7 @@ document.addEventListener('change',async e=>{
   const t=e.target;if(!t.dataset||!t.dataset.bind)return;const p=t.dataset.bind;
   if(t.type==='checkbox'||t.type==='time'){setP(p,t.type==='checkbox'?t.checked:t.value);save();
     if(p==='set.motion')moApply();
+    if(p==='set.liveNotif'){if(t.checked){if(NATIVE)await notifPerm();liveSync(true)}else liveCancel()}
     if(p==='set.awake'&&run)t.checked?lock():unlock();
     if(p==='set.notify'){if(t.checked){await ensureChannels();if(!(await notifPerm()))toast('اجازه اعلان داده نشد. از تنظیمات گوشی فعالش کن')}if(run)schedEnd()}
     if(p==='reminder.on'){if(t.checked){await ensureChannels();if(!(await notifPerm())&&NATIVE)toast('اجازه اعلان داده نشد. از تنظیمات گوشی فعالش کن')}renderSet();schedDaily()}
@@ -1799,7 +1801,7 @@ function rewardsHtml(){
     const qs=QL.filter(q=>rwHas('quotes',q.id)).sort((a,b)=>b.r-a.r);
     const ths=THL.map(t=>{const n=rwHas('themes',t.id),T=THEMES.find(x=>x.id===t.id);return `<button class="cc ${n?(S.theme===t.id?'on':''):'lk'}" ${n?`data-act="rw-theme" data-id="${t.id}"`:''}><div class="art" style="display:grid;place-items:center"><div class="themeprev" style="margin:0">${T.c.slice(0,3).map(c=>`<i style="background:${c};width:16px;height:40px;border-radius:7px"></i>`).join('')}</div></div><b>${n?t.n:'؟؟؟'}</b><small style="color:${RW_R[t.r][1]}">${RW_R[t.r][0]}</small></button>`}).join('');
     const tts=TTL.map(t=>{const n=rwHas('titles',t.id);return `<button class="chip ${n?(rw.title===t.id?'on':''):''}" ${n?`data-act="rw-equip-title" data-id="${t.id}"`:'disabled style="opacity:.4"'}>${n?esc(t.n):ic('lock',13)+' '+RW_R[t.r][0]}</button>`}).join('');
-    body=`<div class="card tint"><div class="sumbar"><div class="grow"><b style="font-size:15px">کلکسیون تو</b><div class="sm muted" style="margin-top:4px;line-height:1.9">${fa(qn)} از ${fa(QL.length)} جمله • ${fa(tn+RW_LEGL.filter(l=>rwOwnTree(l.k)).length)} از ${fa(RW_TREEL.length+RW_LEGL.length)} درخت • ${fa(dn)} از ${fa(DECL.length)} تزئین</div></div></div></div>
+    body=`<button class="btn poster-btn" data-act="coll-photo">${ic('nimg',20)}ساخت عکس کلکسیون و ذخیره</button><div class="card tint"><div class="sumbar"><div class="grow"><b style="font-size:15px">کلکسیون تو</b><div class="sm muted" style="margin-top:4px;line-height:1.9">${fa(qn)} از ${fa(QL.length)} جمله • ${fa(tn+RW_LEGL.filter(l=>rwOwnTree(l.k)).length)} از ${fa(RW_TREEL.length+RW_LEGL.length)} درخت • ${fa(dn)} از ${fa(DECL.length)} تزئین</div></div></div></div>
     <div class="ssec">${ic('crown',15)}درخت‌های افسانه‌ای</div><div class="legs">${legs}</div>
     <div class="ssec">${ic('tree',15)}درخت‌های ویژه</div><div class="card"><div class="cgrid">${trees}</div></div>
     <div class="ssec">${ic('quote',15)}کتابخانه‌ی جمله‌های طلایی</div><div class="card">${qs.length?`<div class="qlist">${qs.map(q=>`<button class="qcard ${q.r>=2?'e':''}" style="--rc:${RW_R[q.r][1]}" data-act="rw-view" data-g="quote" data-id="${q.id}"><i></i>${esc(q.t)}</button>`).join('')}</div>`:empty('quote','هنوز جمله‌ای نداری','از جعبه‌ها جمله‌ی طلایی پیدا کن.')}<p class="sm muted" style="margin:10px 2px 0">${fa(QL.length-qn)} جمله‌ی دیگه هنوز قفله.</p></div>
@@ -2367,10 +2369,123 @@ ACT['sk-apply']=()=>{const sh=shGet(shV.id),t=shEn($('#sk-paste').value).replace
   $('#sk-list').innerHTML=shRowsHtml(sh,Array.from({length:sh.n},(_,i)=>i),q=>sh.key[q],'sk-pick')};
 ACT['sk-save']=()=>{save();const back=shAtts(shGet(shV.id)).filter(a=>a.st==='done').pop();toast(`${ic('check',18)} کلید ذخیره شد`);if(back)shShow({view:'result',at:back.id});else shShow({view:'detail'})};
 
+/* ====================== LIVE TIMER NOTIFICATION ====================== */
+const LIVE_ID=1002;let liveLast=0,liveKey='',liveOn=false,liveChOk=false;
+const liveEnabled=()=>S.set.liveNotif!==false;
+async function liveChannel(){if(liveChOk||!LN)return;try{await LN.createChannel({id:'timerlive',name:'تایمر در حال اجرا',description:'نمایش زنده‌ی تایمر مطالعه توی نوار اعلان',importance:2,visibility:1,vibration:false});liveChOk=true}catch(e){}}
+function liveText(){
+  const e=elapsed(),T=tgt(),brk=isBrk(),title=PHN[phase]+(brk?'':' • '+subj);let body;
+  if(T){const rem=Math.max(0,T-e),end=new Date(Date.now()+rem*1000),at=fa(pad(end.getHours())+':'+pad(end.getMinutes()));
+    body=run?`${fa(clockText(e,T))} مونده  •  پایان ساعت ${at}`:`متوقف شد  •  ${fa(clockText(e,T))} مونده`}
+  else body=run?`${fa(clockText(e,0))} مطالعه  •  در حال اجرا`:`متوقف شد  •  ${fa(clockText(e,0))}`;
+  return{title,body}}
+async function liveShow(){
+  if(!liveEnabled())return;const t=liveText(),key=t.title+'|'+t.body;if(key===liveKey)return;liveKey=key;
+  if(LN){if(!S.set.liveAsked){S.set.liveAsked=true;save();await notifPerm()}await liveChannel();
+    try{await LN.schedule({notifications:[{id:LIVE_ID,title:t.title,body:t.body,channelId:'timerlive',ongoing:true,autoCancel:false}]});liveOn=true}catch(e){}}
+  else if('serviceWorker' in navigator&&'Notification' in window&&Notification.permission==='granted'){
+    try{const r=await navigator.serviceWorker.ready;await r.showNotification(t.title,{body:t.body,tag:'dorsino-live',renotify:false,silent:true,requireInteraction:true,icon:'icons/icon-192.png',badge:'icons/icon-192.png'});liveOn=true}catch(e){}}}
+async function liveCancel(){liveKey='';liveOn=false;
+  if(LN){try{await LN.cancel({notifications:[{id:LIVE_ID}]})}catch(e){}}
+  else if('serviceWorker' in navigator&&'Notification' in window){try{const r=await navigator.serviceWorker.ready,l=await r.getNotifications({tag:'dorsino-live'});l.forEach(n=>n.close())}catch(e){}}}
+function liveSync(force){
+  if(!liveEnabled()){if(liveOn)liveCancel();return}
+  if(!(run||acc>0)){liveCancel();return}
+  liveLast=Date.now();if(force)liveKey='';liveShow()}
+function liveTick(){if(!run||!liveEnabled())return;const gap=document.hidden?1000:5000;if(Date.now()-liveLast>=gap){liveLast=Date.now();liveShow()}}
+function liveBoot(){document.addEventListener('visibilitychange',()=>{if(run||acc>0)liveSync(true)});if(run||acc>0)liveSync(true);else liveCancel()}
+
+/* ====================== COLLECTION POSTER ====================== */
+let posterCv=null;
+const pxRgb=c=>{c=String(c||'').trim();let m=/^#([0-9a-f]{6})$/i.exec(c);if(m){const n=parseInt(m[1],16);return[n>>16,n>>8&255,n&255]}m=/^#([0-9a-f]{3})$/i.exec(c);if(m){return m[1].split('').map(x=>parseInt(x+x,16))}m=/rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c);return m?[+m[1],+m[2],+m[3]]:[143,196,166]};
+const pxMix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const pxCss=(c,a)=>a===undefined?`rgb(${c[0]},${c[1]},${c[2]})`:`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function pxStar(g,x,y,r,col,a){g.save();g.globalAlpha=a;g.fillStyle=col;g.beginPath();g.moveTo(x,y-r);g.quadraticCurveTo(x,y,x+r,y);g.quadraticCurveTo(x,y,x,y+r);g.quadraticCurveTo(x,y,x-r,y);g.quadraticCurveTo(x,y,x,y-r);g.fill();g.restore()}
+async function makePoster(){
+  try{await document.fonts.ready;await document.fonts.load('800 60px '+(wFam().split(',')[0]))}catch(e){}
+  const W=1080,H=1920,X=wctx(W,H),g=X.g,T=X.T,R=seedRand('poster'+(S.name||'x')),AC=pxRgb(T.a),GOLD=[255,203,82],vn=(x)=>{const f=Math.floor(x),t=x-f,u=t*t*(3-2*t),h=i=>{const v=Math.sin(i*127.1)*43758.5453;return v-Math.floor(v)};return h(f)*(1-u)+h(f+1)*u};
+  const NIGHT=[5,8,20],sky=g.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,pxCss(pxMix(NIGHT,AC,.08)));sky.addColorStop(.3,pxCss(pxMix([10,18,44],AC,.2)));sky.addColorStop(.55,pxCss(pxMix([22,30,62],AC,.34)));sky.addColorStop(.72,pxCss(pxMix([34,26,56],AC,.42)));sky.addColorStop(1,pxCss(pxMix([4,6,12],AC,.1)));
+  g.fillStyle=sky;g.fillRect(0,0,W,H);
+  /* aurora */
+  const blur=(px,fn)=>{g.save();if('filter' in g)g.filter=`blur(${px}px)`;fn();g.restore()};
+  [[330,.0,AC,.22],[470,.8,pxMix(AC,[150,110,255],.7),.17],[600,1.6,pxMix(AC,[90,220,255],.6),.14]].forEach(([y0,ph,c,a])=>{blur(26,()=>{g.beginPath();g.moveTo(-60,y0);for(let x=-60;x<=W+60;x+=30)g.lineTo(x,y0+Math.sin(x/170+ph)*70+Math.sin(x/80+ph*2)*22);g.lineTo(W+60,y0+200);for(let x=W+60;x>=-60;x-=30)g.lineTo(x,y0+230+Math.sin(x/140+ph+1)*50);g.closePath();const lg=g.createLinearGradient(0,y0-80,0,y0+260);lg.addColorStop(0,pxCss(c,0));lg.addColorStop(.35,pxCss(c,a));lg.addColorStop(1,pxCss(c,0));g.fillStyle=lg;g.fill()})});
+  /* stars */
+  for(let i=0;i<260;i++){const x=R()*W,y=R()*1150,r=.5+R()*1.7,a=.25+R()*.75;g.fillStyle=`rgba(255,255,255,${a*(1-y/1400)})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  for(let i=0;i<26;i++){const x=R()*W,y=R()*900,r=6+R()*12;pxStar(g,x,y,r,i%3?'#fff':pxCss(GOLD),.5+R()*.5)}
+  /* moon */
+  const mx=870,my=330;blur(18,()=>{const rg=g.createRadialGradient(mx,my,40,mx,my,260);rg.addColorStop(0,'rgba(255,240,200,.5)');rg.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=rg;g.fillRect(mx-280,my-280,560,560)});
+  const mg=g.createRadialGradient(mx-18,my-18,10,mx,my,76);mg.addColorStop(0,'#fffaf0');mg.addColorStop(1,'#eadcb4');g.fillStyle=mg;g.beginPath();g.arc(mx,my,74,0,7);g.fill();g.fillStyle='rgba(180,160,120,.22)';[[-22,-8,14],[18,16,10],[-4,30,8],[26,-26,7]].forEach(c=>{g.beginPath();g.arc(mx+c[0],my+c[1],c[2],0,7);g.fill()});
+  /* mountains */
+  const ridge=(y0,amp,seed,c,a,hi)=>{g.beginPath();g.moveTo(-20,H);for(let x=-20;x<=W+20;x+=12){const y=y0-amp*(vn(x/190+seed)*1.1+vn(x/70+seed*3)*.35)-Math.max(0,1-Math.abs(x-540)/380)*amp*.55;g.lineTo(x,y)}g.lineTo(W+20,H);g.closePath();const lg=g.createLinearGradient(0,y0-amp*1.6,0,y0+120);lg.addColorStop(0,pxCss(c,a));lg.addColorStop(1,pxCss(pxMix(c,NIGHT,.6),a));g.fillStyle=lg;g.fill();g.strokeStyle=pxCss(hi,.28);g.lineWidth=2.5;g.beginPath();for(let x=-20;x<=W+20;x+=12){const y=y0-amp*(vn(x/190+seed)*1.1+vn(x/70+seed*3)*.35)-Math.max(0,1-Math.abs(x-540)/380)*amp*.55;x===-20?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()};
+  ridge(930,250,1.3,pxMix([58,78,128],AC,.34),.95,pxMix(AC,[255,255,255],.7));ridge(1010,200,4.7,pxMix([38,52,98],AC,.3),.97,pxMix(AC,[255,255,255],.5));ridge(1090,140,8.2,pxMix([22,32,66],AC,.22),1,pxMix(AC,[255,255,255],.32));
+  /* fog */
+  const fg=g.createLinearGradient(0,980,0,1220);fg.addColorStop(0,'rgba(180,200,255,0)');fg.addColorStop(.6,pxCss(pxMix([200,215,255],AC,.4),.14));fg.addColorStop(1,'rgba(180,200,255,0)');g.fillStyle=fg;g.fillRect(0,980,W,240);
+  /* gather items */
+  const all=gardenList(),legs=all.filter(i=>i.t==='rare'&&String(i.kind).startsWith('leg_')),rares=all.filter(i=>i.t==='rare'&&!String(i.kind).startsWith('leg_')),decos=all.filter(i=>i.t==='deco'),trees=all.filter(i=>i.t==='tree').sort((a,b)=>b.sp.p-a.sp.p),flowers=all.filter(i=>i.t==='flower');
+  const treeSvg=(it,sz)=>it.t==='tree'?plant(it.sp.p,col(it.subj),{sp:spOf(it.subj),sun:false,bloom:it.sp.bloom,fruit:it.sp.fruit,sway:false}):it.t==='flower'?flowerSvg(it.subj?col(it.subj):'#e8bcc6',S.subjects.indexOf(it.subj)):it.t==='deco'?deSvg(it.id):it.t==='rare'?(String(it.kind).startsWith('leg_')?legendTree(it.kind,{}):rareSvg(RARE[it.kind]?it.kind:'gold',{})):plant(.55,'#8a7348',{sp:spOf(it.subj),sun:false,wilt:true});
+  const hero=legs[0]||rares[rares.length-1]||trees[0]||null,rest=[];
+  legs.slice(1,3).forEach(i=>rest.push([i,1.15]));rares.filter(i=>i!==hero).slice(-4).forEach(i=>rest.push([i,1]));decos.slice(0,5).forEach(i=>rest.push([i,.7]));trees.filter(i=>i!==hero).slice(0,8).forEach(i=>rest.push([i,1]));flowers.slice(0,2).forEach(i=>rest.push([i,.55]));
+  const pick=rest.slice(0,16),rows=[[],[],[]];pick.forEach((p,i)=>rows[[1,0,2,1,0,2][i%6]].push(p));
+  const ground=(c1,c2,y0,amp,ph)=>{g.beginPath();g.moveTo(-20,H);for(let x=-20;x<=W+20;x+=20)g.lineTo(x,y0+Math.sin(x/210+ph)*amp+Math.sin(x/90+ph)*amp*.3);g.lineTo(W+20,H);g.closePath();const lg=g.createLinearGradient(0,y0-40,0,y0+260);lg.addColorStop(0,c1);lg.addColorStop(1,c2);g.fillStyle=lg;g.fill()};
+  const gc=pxMix([40,88,62],AC,.35);
+  const imgs=new Map();await Promise.all([hero,...pick.map(p=>p[0])].filter(Boolean).map(async it=>{if(imgs.has(it))return;imgs.set(it,await svgToImg(treeSvg(it),600))}));
+  const draw=(it,cx,by,sz,aura)=>{const im=imgs.get(it);if(!im)return;if(aura){blur(24,()=>{const rg=g.createRadialGradient(cx,by-sz*.55,10,cx,by-sz*.55,sz*.75);const rc=pxRgb(RARE[it.kind]?RARE[it.kind][1]:T.a);rg.addColorStop(0,pxCss(rc,.5));rg.addColorStop(1,pxCss(rc,0));g.fillStyle=rg;g.fillRect(cx-sz,by-sz*1.5,sz*2,sz*2)})}
+    g.save();g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,by+2,sz*.3,sz*.045,0,0,7);g.fill();g.restore();g.drawImage(im,cx-sz/2,by-sz*.92,sz,sz)};
+  /* back hill + hero */
+  ground(pxCss(pxMix(gc,[255,255,255],.1)),pxCss(pxMix(gc,[0,0,0],.6)),1160,14,0.5);
+  if(hero)draw(hero,540,1170,hero.t==='rare'&&String(hero.kind).startsWith('leg_')?640:420,true);
+  const place=(row,list,by0,sz0,ph,amp)=>{const n=list.length;list.forEach(([it,k],i)=>{const cx=90+(900*(i+.5)/Math.max(1,n))+(R()-.5)*50,by=by0+Math.sin(cx/150+ph)*amp+(R()-.5)*10,sz=sz0*k*(it.t==='rare'&&String(it.kind).startsWith('leg_')?1.35:1);draw(it,cx,by,sz,it.t==='rare'&&String(it.kind).startsWith('leg_'))})};
+  place(0,rows[0],1195,230,0.5,8);
+  ground(pxCss(pxMix(gc,[255,255,255],.2)),pxCss(pxMix(gc,[0,0,0],.7)),1250,16,2.0);
+  place(1,rows[1],1285,290,2.0,10);
+  ground(pxCss(pxMix(gc,[255,255,255],.28)),pxCss(pxMix(gc,[0,0,0],.75)),1340,18,3.5);
+  place(2,rows[2],1385,350,3.5,12);
+  /* foreground grass + fireflies */
+  for(let i=0;i<190;i++){const x=R()*W,y=1360+R()*60+Math.sin(x/130+3.5)*16,h=14+R()*34,l=(R()-.5)*18;g.strokeStyle=pxCss(pxMix(gc,[255,255,255],.25+R()*.4),.9);g.lineWidth=2+R()*1.6;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l*.3,y-h*.6,x+l,y-h);g.stroke()}
+  [['#f4a6c0'],['#ffe08a'],['#ffffff'],['#c8a6ff']].forEach((c,k)=>{for(let i=0;i<7;i++){const x=R()*W,y=1395+R()*38,h=26+R()*30;g.strokeStyle=pxCss(pxMix(gc,[255,255,255],.3));g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-h);g.stroke();g.fillStyle=c[0];g.beginPath();g.arc(x,y-h,7+R()*4,0,7);g.fill();g.fillStyle='#f2c94c';g.beginPath();g.arc(x,y-h,2.8,0,7);g.fill()}});
+  for(let i=0;i<46;i++){const x=R()*W,y=700+R()*700,r=3+R()*5,a=.35+R()*.6;const rg=g.createRadialGradient(x,y,0,x,y,r*6);rg.addColorStop(0,`rgba(255,235,150,${a})`);rg.addColorStop(1,'rgba(255,235,150,0)');g.fillStyle=rg;g.fillRect(x-r*6,y-r*6,r*12,r*12);g.fillStyle=`rgba(255,250,210,${Math.min(1,a+.3)})`;g.beginPath();g.arc(x,y,r*.55,0,7);g.fill()}
+  /* top + bottom shading */
+  const tv=g.createLinearGradient(0,0,0,420);tv.addColorStop(0,'rgba(2,4,10,.7)');tv.addColorStop(1,'rgba(2,4,10,0)');g.fillStyle=tv;g.fillRect(0,0,W,420);
+  const bv=g.createLinearGradient(0,1380,0,H);bv.addColorStop(0,'rgba(2,4,10,0)');bv.addColorStop(.35,'rgba(2,4,10,.7)');bv.addColorStop(1,'rgba(2,4,10,.92)');g.fillStyle=bv;g.fillRect(0,1380,W,H-1380);
+  /* header */
+  const gt=g.createLinearGradient(0,120,0,230);gt.addColorStop(0,'#fff3c4');gt.addColorStop(.6,'#ffcb52');gt.addColorStop(1,'#e59a1f');
+  wtext(X,'کلکسیون من',W/2,118,34,700,'rgba(255,255,255,.62)');
+  g.save();g.shadowColor='rgba(255,203,82,.55)';g.shadowBlur=36;wtext(X,`باغ ${S.name||'من'}`,W/2,222,112,800,gt);g.restore();
+  const Lv=lvlOf(xpTotal()),ttl=rwTitleName();
+  wtext(X,`سطح ${fa(Lv)} • ${LV[Math.min(LV.length-1,Lv-1)]}${ttl?' • '+ttl:''}`,W/2,284,38,600,'rgba(255,255,255,.82)');
+  g.strokeStyle='rgba(255,203,82,.55)';g.lineWidth=2.4;g.beginPath();g.moveTo(300,330);g.lineTo(500,330);g.moveTo(580,330);g.lineTo(780,330);g.stroke();pxStar(g,540,330,13,'#ffcb52',1);
+  /* stats panel */
+  const px=56,py=1404,pw=968,ph2=292;wrr(X,px,py,pw,ph2,52,'rgba(8,12,26,.66)',pxCss(AC,.5),3);wrr(X,px+8,py+8,pw-16,ph2-16,46,null,'rgba(255,255,255,.07)',2);
+  const owned=a=>a.length,stats=[['tree',fa(all.filter(i=>i.t==='tree').length),'درخت'],['crown',fa(legs.length),'افسانه‌ای'],['sprout',fa(rares.length),'درخت ویژه'],['gift',fa(S.rw.opened),'جعبه باز شد'],['quote',`${fa(S.rw.quotes.length)}/${fa(QL.length)}`,'جمله‌ی طلایی'],['layers',`${fa(decos.length)}/${fa(DECL.length)}`,'تزئینات']];
+  stats.forEach((s,i)=>{const c=i%3,r=Math.floor(i/3),cx=px+pw-(c+.5)*(pw/3),cy=py+58+r*130;wicon(X,s[0],cx,cy-2,42,pxCss(GOLD),1.7);wtext(X,s[1],cx,cy+50,48,800,'#ffffff');wtext(X,s[2],cx,cy+86,25,500,'rgba(255,255,255,.62)')});
+  g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=2;g.beginPath();g.moveTo(px+60,py+ph2/2);g.lineTo(px+pw-60,py+ph2/2);g.stroke();
+  /* themes + hours */
+  const hrs=Math.round(A.total/3600),th=[...THEMES.filter(t=>!t.lock).slice(0,0),...THEMES.filter(t=>t.lock&&rwHas('themes',t.id))],cur=THEMES.find(t=>t.id===S.theme);
+  const qg=g.createLinearGradient(0,1730,0,1800);qg.addColorStop(0,'#fff3c4');qg.addColorStop(1,'#ffcb52');
+  const q=QL.filter(x=>rwHas('quotes',x.id)).sort((a,b)=>b.r-a.r)[0],qt=q?q.t:'هر روز، یه قدم تا قله';
+  wwrap(X,'«'+qt+'»',860,33,700).slice(0,2).forEach((l,i,a)=>{g.save();g.shadowColor='rgba(255,203,82,.5)';g.shadowBlur=18;wtext(X,l,W/2,(a.length>1?1748:1768)+i*44,31,700,qg);g.restore()});
+  wtext(X,`${fa(hrs)} ساعت مطالعه  •  ${fa(A.streak)} روز پیاپی  •  ${fa(A.goalDays)} روز هدف`,W/2,1842,28,600,'rgba(255,255,255,.78)');
+  const sw=[...(cur?[cur]:[]),...th.filter(t=>!cur||t.id!==cur.id)].slice(0,7);sw.forEach((t,i)=>{const cx=W/2+(i-(sw.length-1)/2)*58;g.fillStyle=t.c[1];g.beginPath();g.arc(cx,1866,17,0,7);g.fill();g.fillStyle=t.c[2];g.beginPath();g.arc(cx,1866,9,0,7);g.fill();g.strokeStyle=i===0?'#ffcb52':'rgba(255,255,255,.4)';g.lineWidth=i===0?4:2;g.beginPath();g.arc(cx,1866,17,0,7);g.stroke()});
+  wtext(X,'درسینو',W/2,1912,24,800,'rgba(255,255,255,.5)');
+  posterCv=X.c;return X.c}
+
+ACT['coll-photo']=async()=>{
+  sheet(`<h2>در حال ساخت عکس…</h2><p class="s">درخت‌ها و تزئیناتت دارن چیده می‌شن</p><div class="poster-wait">${ic('sprout',34)}</div>`,false);
+  try{const cv=await makePoster(),url=cv.toDataURL('image/jpeg',.93);
+    sheet(`<h2>کلکسیونت آماده‌ست</h2><p class="s">ذخیره کن یا برای دوستات بفرست</p><img class="rpt poster-img" src="${url}" alt="کلکسیون"><div class="row"><button class="btn" data-act="poster-share">${ic('share',18)}ذخیره / اشتراک‌گذاری</button></div><div class="row" style="margin-top:10px"><button class="btn ghost" data-act="poster-dl">${ic('image',18)}دانلود تصویر</button><button class="btn ghost" data-act="sheet-close">بستن</button></div>`)}
+  catch(e){console.error(e);closeSheet();toast('ساخت عکس ممکن نشد')}};
+ACT['poster-dl']=async()=>{if(!posterCv)return;const b=await new Promise(r=>posterCv.toBlob(r,'image/jpeg',.93));dlBlob(b,'darsino-collection.jpg');toast('تصویر ذخیره شد؛ اگه دانلود نشد از «ذخیره / اشتراک‌گذاری» استفاده کن')};
+ACT['poster-share']=async()=>{if(!posterCv)return;const url=posterCv.toDataURL('image/jpeg',.93),FS=PLG('Filesystem'),SH=PLG('Share'),name=`darsino-collection-${isoDay(Date.now())}.jpg`;
+  if(FS&&SH){try{const r=await FS.writeFile({path:name,data:url.split(',')[1],directory:'CACHE'});await SH.share({title:'کلکسیون درسینو',text:'باغ من توی درسینو',url:r.uri,dialogTitle:'ذخیره یا ارسال عکس'});return}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return;console.error(e)}}
+  const b=await new Promise(r=>posterCv.toBlob(r,'image/jpeg',.93)),file=new File([b],name,{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'کلکسیون درسینو'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  dlBlob(b,name);toast('اشتراک‌گذاری مستقیم پشتیبانی نشد؛ تصویر دانلود شد')};
+
 /* ====================== boot ====================== */
 shCheckExpired();rwShieldCheck();rwWelcome();
 hydrate();applyTheme();applyFont();applyScene();updAmbUI();
-moInit();introStart();
+moInit();introStart();liveBoot();
 $('#quote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
 renderAll();
 if(run){clearInterval(tick);tick=setInterval(drawClock,250);lock()}
@@ -2511,6 +2626,7 @@ function updCardHtml(){
   const web=!NATIVE;
   return `<div class="ssec">${ic('download',15)}نسخه و به‌روزرسانی</div><div class="card">
    <div class="set-row"><div>نسخه‌ی برنامه<small>${NATIVE?'نسخه‌ی نصب‌شده (اپ)':'نسخه‌ی وب'} • ${BUILD_ID}</small></div><button class="btn small ghost" data-act="upd-check">بررسی</button></div>
+   ${togRow('اعلان زنده‌ی تایمر','set.liveNotif','وقتی تایمر کار می‌کنه، زمان رو توی نوار اعلان گوشی نشون می‌ده')}
    ${togRow('انیمیشن ورود (چشم و کوه)','set.intro','وقتی برنامه باز می‌شه نمایش بده')}
    ${togRow('انیمیشن و حرکت نرم','set.motion','اگه گوشیت کند شد یا حرکت اذیتت می‌کنه خاموشش کن')}
    ${togRow('بررسی خودکار آپدیت','set.autoUpdate',web?'نسخه‌ی وب خودش به‌روز می‌شه':'هر بار که اپ رو باز می‌کنی')}
